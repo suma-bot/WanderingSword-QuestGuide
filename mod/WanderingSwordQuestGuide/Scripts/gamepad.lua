@@ -97,11 +97,49 @@ end
 
 local cachedPC = nil
 local cachedFKeys = nil
+local cachedWBL = nil
+local cachedKIL = nil
 local stickOutLX, stickOutLY = {}, {}
 local stickOutRX, stickOutRY = {}, {}
+local hookAnalog = {}
+local analogHooked = false
 
 function Gamepad.clearCache()
   cachedPC = nil
+  cachedWBL = nil
+  cachedKIL = nil
+  hookAnalog = {}
+end
+
+local function ensureAnalogHook()
+  if analogHooked then return end
+  analogHooked = true
+  if not RegisterHook then return end
+  pcall(RegisterHook, "/Script/UMG.UserWidget:OnAnalogValueChanged", function(_, _, analogParam)
+    if not analogParam then return end
+    pcall(function()
+      local ev = (analogParam.get and analogParam:get()) or analogParam
+      if not ev then return end
+      if not (cachedWBL and cachedWBL:IsValid()) then
+        cachedWBL = StaticFindObject and StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary") or nil
+      end
+      if not (cachedKIL and cachedKIL:IsValid()) then
+        cachedKIL = StaticFindObject and StaticFindObject("/Script/Engine.Default__KismetInputLibrary") or nil
+      end
+      local kname, val = nil, nil
+      if cachedWBL and cachedWBL:IsValid() and cachedKIL and cachedKIL:IsValid() then
+        local keyEvt = cachedWBL:GetKeyEventFromAnalogInputEvent(ev)
+        local fkey = keyEvt and cachedKIL:GetKey(keyEvt) or nil
+        if fkey and fkey.KeyName and fkey.KeyName.ToString then
+          kname = fkey.KeyName:ToString()
+        end
+        val = cachedKIL:GetAnalogValue(ev)
+      end
+      if type(val) == "number" and (kname == "Gamepad_LeftX" or kname == "Gamepad_LeftY" or kname == "Gamepad_RightX" or kname == "Gamepad_RightY") then
+        hookAnalog[kname] = (math.abs(val) < 0.08) and 0 or val
+      end
+    end)
+  end)
 end
 
 local function findLivePlayerController()
@@ -206,8 +244,8 @@ local function readPlayerControllerSticks()
   lx, ly = lvx, lvy
   rx, ry = rvx, rvy
 
-  -- Only fall back to GetInputAnalogKeyState when GetInputAnalogStickState actually failed/unavailable
-  -- (not when centered sticks merely report 0.0, 0.0) to avoid unnecessary 200Hz FKey struct copies.
+  -- Fall back to GetInputAnalogKeyState when GetInputAnalogStickState failed or returned 0,0,
+  -- and prefer any live Slate UserWidget:OnAnalogValueChanged value when UI focus consumes PlayerInput.
   if (not okL or not okR) then
     local ks = getAnalogFKeys()
     if ks then
@@ -222,11 +260,20 @@ local function readPlayerControllerSticks()
       if not okR then rx, ry = keyVal(ks.RX), keyVal(ks.RY) end
     end
   end
+  local hlx = hookAnalog["Gamepad_LeftX"] or 0
+  local hly = hookAnalog["Gamepad_LeftY"] or 0
+  local hrx = hookAnalog["Gamepad_RightX"] or 0
+  local hry = hookAnalog["Gamepad_RightY"] or 0
+  if math.abs(hlx) > math.abs(lx) then lx = hlx end
+  if math.abs(hly) > math.abs(ly) then ly = hly end
+  if math.abs(hrx) > math.abs(rx) then rx = hrx end
+  if math.abs(hry) > math.abs(ry) then ry = hry end
   return lx, ly, rx, ry
 end
 
--- Sample gamepad state once per tick; opts.channel isolates views, opts.noLeftStickNav frees Left Stick for map pan
+-- Sample gamepad state once per tick; opts.channel isolates views, opts.noLeftStickNav frees Left Stick for map/detail scroll
 function Gamepad.poll(nowClock, activeView, opts)
+  ensureAnalogHook()
   nowClock = nowClock or os.clock()
   local chName = (opts and opts.channel) or "default"
   Gamepad._activeCh = chName
@@ -234,6 +281,7 @@ function Gamepad.poll(nowClock, activeView, opts)
 
   if not Gamepad.isGamepadMode(activeView) then
     Gamepad.reset(chName)
+    hookAnalog = {}
     return false
   end
 

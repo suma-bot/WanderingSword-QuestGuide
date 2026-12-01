@@ -711,7 +711,11 @@ local function buildWorldMapUI(view)
         end
         local detailBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if detailBox then
-          pcall(function() detailBox:SetMaxDesiredHeight(205.0); detailBox:SetWidthOverride(380.0) end)
+          pcall(function()
+            detailBox:SetMaxDesiredHeight(205.0)
+            detailBox:SetWidthOverride(380.0)
+            Utils.clipBounds(detailBox)
+          end)
           setContent(detailBox, detailOverlay)
           local dbSlot = cardVBox:AddChildToVerticalBox(detailBox)
           if dbSlot and dbSlot:IsValid() then
@@ -719,6 +723,7 @@ local function buildWorldMapUI(view)
           end
           W.questDetailBox = detailBox
         end
+        pcall(function() Utils.clipBounds(detailScroll) end)
         W.questDetailScroll = detailScroll
         W.questDetailTxt = questDetailTxt
       end
@@ -1052,7 +1057,12 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       local totalCities = #cities
       local hintStr
       if WorldMapUI.navZone == "quests" then
-        hintStr = "<Y>上下</>选任务  <Y>左右/摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+        local numEntries = selCS and math.min(#(selCS.entries or {}), MAX_CITY_QUEST_ROWS) or 0
+        if numEntries <= 1 then
+          hintStr = "<Y>十字键/左摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+        else
+          hintStr = "<Y>上下</>选任务  <Y>左右/左摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+        end
       else
         local pageCue = (totalCities > MAX_CITY_PILLS) and "  <Y>(LB/RB)</>翻页" or ""
         hintStr = "<Y>十字键</>选城" .. pageCue .. "  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
@@ -1234,12 +1244,14 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
   local entries = selCS and selCS.entries or {}
   local numEntries = math.min(#entries, MAX_CITY_QUEST_ROWS)
 
+  -- World Map: Right Stick stays 100% free for native map panning.
+  -- In [选任务] ("quests"), Left Stick Y smoothly scrolls the quest explanation box only.
   local scrollTarget = W.questDetailScroll or W.cityScroll
-  local ry = Gamepad.rightStickY()
-  local ly = (WorldMapUI.navZone == "quests") and Gamepad.leftStickY() or 0
-  local stickY = (math.abs(ry) >= math.abs(ly)) and ry or ly
-  if math.abs(stickY) > 0.20 and scrollTarget then
-    Gamepad.scrollBy(scrollTarget, -stickY * 22.0)
+  if WorldMapUI.navZone == "quests" and scrollTarget then
+    local ly = Gamepad.leftStickY()
+    if math.abs(ly) > 0.18 then
+      Gamepad.scrollBy(scrollTarget, -ly * 10.0)
+    end
   end
 
   if WorldMapUI.navZone == "quests" and numEntries == 0 then
@@ -1326,7 +1338,9 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       WorldMapUI.bGuardNeedRelease = true
       return
     elseif Gamepad.repeated(Gamepad.KEY.UP) then
-      if WorldMapUI.selectedQuestIdx > 1 then
+      if numEntries <= 1 then
+        if scrollTarget then Gamepad.scrollBy(scrollTarget, -26.0) end
+      elseif WorldMapUI.selectedQuestIdx > 1 then
         WorldMapUI.selectedQuestIdx = WorldMapUI.selectedQuestIdx - 1
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
@@ -1336,7 +1350,9 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       end
       return
     elseif Gamepad.repeated(Gamepad.KEY.DOWN) then
-      if WorldMapUI.selectedQuestIdx < numEntries then
+      if numEntries <= 1 then
+        if scrollTarget then Gamepad.scrollBy(scrollTarget, 26.0) end
+      elseif WorldMapUI.selectedQuestIdx < numEntries then
         WorldMapUI.selectedQuestIdx = WorldMapUI.selectedQuestIdx + 1
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
@@ -1346,10 +1362,10 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       end
       return
     elseif Gamepad.repeated(Gamepad.KEY.LEFT) then
-      if scrollTarget then Gamepad.scrollBy(scrollTarget, -76.0) end
+      if scrollTarget then Gamepad.scrollBy(scrollTarget, -26.0) end
       return
     elseif Gamepad.repeated(Gamepad.KEY.RIGHT) then
-      if scrollTarget then Gamepad.scrollBy(scrollTarget, 76.0) end
+      if scrollTarget then Gamepad.scrollBy(scrollTarget, 26.0) end
       return
     elseif Gamepad.justPressed(Gamepad.KEY.A) then
       local ev = entries[WorldMapUI.selectedQuestIdx]
