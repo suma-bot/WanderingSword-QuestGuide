@@ -1,0 +1,22 @@
+# Extracted game binaries, unpacked assets, and IDA databases (never commit copyrighted game files)
+/analysis/
+/data/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Runtime mod state & hot-reload tokens
+/mod/WanderingSwordQuestGuide/Data/*
+!/mod/WanderingSwordQuestGuide/Data/.gitkeep
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
