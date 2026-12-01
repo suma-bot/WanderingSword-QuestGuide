@@ -95,22 +95,120 @@ function Gamepad.reset(channelName)
   end
 end
 
+local cachedPC = nil
+local cachedFKeys = nil
+
+local function findLivePlayerController()
+  if Utils.live(cachedPC) then return cachedPC end
+  cachedPC = nil
+
+  local eOk, engines = pcall(FindAllOf, "Engine")
+  if eOk and engines then
+    for _, eng in ipairs(engines) do
+      if Utils.live(eng) then
+        local found = nil
+        pcall(function()
+          local vp = eng.GameViewport
+          if Utils.live(vp) then
+            local gi = vp.GameInstance
+            if Utils.live(gi) and gi.LocalPlayers then
+              local lp = gi.LocalPlayers[1]
+              if Utils.live(lp) and Utils.live(lp.PlayerController) then
+                found = lp.PlayerController
+              end
+            end
+          end
+        end)
+        if Utils.live(found) then
+          cachedPC = found
+          return cachedPC
+        end
+      end
+    end
+  end
+
+  local pOk, pcs = pcall(FindAllOf, "PlayerController")
+  if pOk and pcs then
+    for _, c in ipairs(pcs) do
+      if Utils.live(c) then
+        local isLocal = true
+        local okLP, lvLP = pcall(function() return c:IsLocalPlayerController() end)
+        if okLP then
+          isLocal = (lvLP == true)
+        else
+          local okLC, lvLC = pcall(function() return c:IsLocalController() end)
+          if okLC then isLocal = (lvLC == true) end
+        end
+        if isLocal then
+          cachedPC = c
+          return cachedPC
+        end
+      end
+    end
+  end
+  return nil
+end
+
+local function readStickPair(pc, stickIdx)
+  local sx, sy = 0, 0
+  if not pc then return sx, sy end
+  -- UE4SS 4.0 requires Lua {} tables for float& Out params (populated as outX.StickX / outY.StickY);
+  -- also accept positional [1] / direct return values for test harnesses.
+  local outX, outY = {}, {}
+  local ok, a, b = pcall(function()
+    if not pc.GetInputAnalogStickState then return nil, nil end
+    return pc:GetInputAnalogStickState(stickIdx, outX, outY)
+  end)
+  if ok then
+    if type(outX.StickX) == "number" then sx = outX.StickX
+    elseif type(outX[1]) == "number" then sx = outX[1]
+    elseif type(a) == "number" then sx = a end
+
+    if type(outY.StickY) == "number" then sy = outY.StickY
+    elseif type(outY[1]) == "number" then sy = outY[1]
+    elseif type(b) == "number" then sy = b end
+  end
+  return sx, sy
+end
+
+local function getAnalogFKeys()
+  if cachedFKeys then return cachedFKeys end
+  if FName == nil then return nil end
+  local t = {}
+  local ok = pcall(function()
+    t.LX = { KeyName = FName("Gamepad_LeftX") }
+    t.LY = { KeyName = FName("Gamepad_LeftY") }
+    t.RX = { KeyName = FName("Gamepad_RightX") }
+    t.RY = { KeyName = FName("Gamepad_RightY") }
+  end)
+  if ok then
+    cachedFKeys = t
+    return cachedFKeys
+  end
+  return nil
+end
+
 local function readPlayerControllerSticks()
   local lx, ly, rx, ry = 0, 0, 0, 0
-  local pc = Utils.getPlayerController and Utils.getPlayerController() or nil
-  if not Utils.live(pc) then
-    local pOk, found = pcall(FindFirstOf, "PlayerController")
-    if pOk and Utils.live(found) then pc = found end
-  end
-  if Utils.live(pc) and pc.GetInputAnalogStickState then
-    pcall(function()
-      local a, b = pc:GetInputAnalogStickState(0, 0, 0) -- 0 = CAS_LeftStick
-      if type(a) == "number" and type(b) == "number" then lx, ly = a, b end
-    end)
-    pcall(function()
-      local a, b = pc:GetInputAnalogStickState(1, 0, 0) -- 1 = CAS_RightStick
-      if type(a) == "number" and type(b) == "number" then rx, ry = a, b end
-    end)
+  local pc = findLivePlayerController()
+  if not Utils.live(pc) then return lx, ly, rx, ry end
+
+  lx, ly = readStickPair(pc, 0) -- 0 = CAS_LeftStick
+  rx, ry = readStickPair(pc, 1) -- 1 = CAS_RightStick
+
+  if (lx == 0 and ly == 0 and rx == 0 and ry == 0) then
+    local ks = getAnalogFKeys()
+    if ks then
+      local function keyVal(fkey)
+        local ok, v = pcall(function()
+          if not pc.GetInputAnalogKeyState then return 0 end
+          return pc:GetInputAnalogKeyState(fkey)
+        end)
+        return (ok and type(v) == "number") and v or 0
+      end
+      lx, ly = keyVal(ks.LX), keyVal(ks.LY)
+      rx, ry = keyVal(ks.RX), keyVal(ks.RY)
+    end
   end
   return lx, ly, rx, ry
 end
@@ -149,6 +247,8 @@ function Gamepad.poll(nowClock, activeView, opts)
     if not rawDown[Gamepad.KEY.UP]    and ly >=  STICK_THRESHOLD then rawDown[Gamepad.KEY.UP]    = true end
     if not rawDown[Gamepad.KEY.DOWN]  and ly <= -STICK_THRESHOLD then rawDown[Gamepad.KEY.DOWN]  = true end
   end
+  ch.leftX = lx
+  ch.leftY = ly
   ch.rightX = rx
   ch.rightY = ry
 
@@ -206,6 +306,14 @@ function Gamepad.isRawKeyDown(code)
   return down
 end
 
+function Gamepad.leftStickX()
+  return getChan(Gamepad._activeCh).leftX or 0
+end
+
+function Gamepad.leftStickY()
+  return getChan(Gamepad._activeCh).leftY or 0
+end
+
 function Gamepad.rightStickY()
   return getChan(Gamepad._activeCh).rightY or 0
 end
@@ -240,7 +348,12 @@ function Gamepad.scrollBy(scrollBox, delta)
   if not Utils.live(scrollBox) or delta == 0 then return end
   pcall(function()
     local cur = scrollBox:GetScrollOffset() or 0
-    local nxt = math.max(0, cur + delta)
+    local nxt = cur + delta
+    local okEnd, endOff = pcall(function() return scrollBox:GetScrollOffsetOfEnd() end)
+    if okEnd and type(endOff) == "number" and endOff >= 0 then
+      if nxt > endOff then nxt = endOff end
+    end
+    nxt = math.max(0, nxt)
     scrollBox:SetScrollOffset(nxt)
   end)
 end

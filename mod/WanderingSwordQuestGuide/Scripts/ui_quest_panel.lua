@@ -1537,18 +1537,14 @@ local function pollGamepad(evalSnap, questDB)
       selectRowAtIndex(list, curIdx + 1, W)
       return
     end
-  elseif Gamepad.justPressed(Gamepad.KEY.LEFT) then
-    if total > MAX_ROW_POOL and QuestPanelUI.pageOffset > 0 then
-      local newIdx = math.max(1, QuestPanelUI.pageOffset - MAX_ROW_POOL + 1)
-      selectRowAtIndex(list, newIdx, W)
-      pcall(function() if W.scrollBox then W.scrollBox:SetScrollOffset(0) end end)
+  elseif Gamepad.repeated(Gamepad.KEY.LEFT) then
+    if W.detailScroll then
+      Gamepad.scrollBy(W.detailScroll, -88.0)
       return
     end
-  elseif Gamepad.justPressed(Gamepad.KEY.RIGHT) then
-    if total > MAX_ROW_POOL and (QuestPanelUI.pageOffset + MAX_ROW_POOL) < total then
-      local newIdx = QuestPanelUI.pageOffset + MAX_ROW_POOL + 1
-      selectRowAtIndex(list, newIdx, W)
-      pcall(function() if W.scrollBox then W.scrollBox:SetScrollOffset(0) end end)
+  elseif Gamepad.repeated(Gamepad.KEY.RIGHT) then
+    if W.detailScroll then
+      Gamepad.scrollBy(W.detailScroll, 88.0)
       return
     end
   end

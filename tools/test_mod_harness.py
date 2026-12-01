@@ -126,8 +126,10 @@ def run_harness():
       HasKeyboardFocus = true, HasFocusedDescendants = true,
       RetrieveFocusForCurrentItem = true, RequestFocusForSelf = true,
       Create = true, SetFocusToGameViewport = true,
-      GetScrollOffset = true, SetScrollOffset = true, ScrollWidgetIntoView = true,
-      GetInputAnalogStickState = true,
+      GetScrollOffset = true, GetScrollOffsetOfEnd = true, SetScrollOffset = true, ScrollWidgetIntoView = true,
+      SetAlwaysShowScrollbar = true, SetScrollBarVisibility = true,
+      GetInputAnalogStickState = true, GetInputAnalogKeyState = true,
+      IsLocalPlayerController = true, IsLocalController = true,
       BP_IsGamepadMode = true, IsGamepadMode = true, GetIsCourierStationMode = true,
       Show = true, Hide = true,
       CurrentTabIndex = true, GetModuleVisibility = true, GetCurrentList = true, GetIsAnimating = true,
@@ -322,7 +324,10 @@ def run_harness():
         tryClaimSlateFocus(self)
       end
       function methods:GetScrollOffset() return state._scrollOffset or 0 end
+      function methods:GetScrollOffsetOfEnd() return state._scrollEnd or 400.0 end
       function methods:SetScrollOffset(v) state._scrollOffset = v end
+      function methods:SetAlwaysShowScrollbar(b) end
+      function methods:SetScrollBarVisibility(v) end
       function methods:ScrollWidgetIntoView(w, anim, dest, pad) state._lastScrolledIntoView = w end
       function methods:GetNumItems() return state._numItems or 0 end
       function methods:GetSelectedIndex() return state._selIdx or 0 end
@@ -361,10 +366,35 @@ def run_harness():
     local levelObj = newUObject("Level", "PersistentLevel")
     local pawnObj = newUObject("Pawn", "BP_SceneHero_C_1")
     rawget(pawnObj, "__state")._outer = levelObj
+    -- Include a CDO Default__PlayerController first so live controller selection proves it ignores CDOs!
+    newUObject("PlayerController", "Default__JHPlayerController")
     local pcObj = newUObject("PlayerController", "JHPlayerController_1", { Pawn = pawnObj })
+    rawget(pcObj, "__state")._props.IsLocalPlayerController = function() return true end
+    -- Mirror real UE4SS 4.0 float& Out-param table requirement: reject non-tables and populate StickX/StickY keys!
     rawget(pcObj, "__state")._props.GetInputAnalogStickState = function(_, stickIdx, xOut, yOut)
-      if stickIdx == 0 then return SIM.leftStickX, SIM.leftStickY end
-      return SIM.rightStickX, SIM.rightStickY
+      if type(xOut) ~= "table" or type(yOut) ~= "table" then
+        error("Tried storing reference to a Lua table for an 'Out' parameter when calling a UFunction")
+      end
+      if SIM.forceZeroStickState then
+        xOut.StickX = 0.0
+        yOut.StickY = 0.0
+        return
+      end
+      if stickIdx == 0 then
+        xOut.StickX = SIM.leftStickX
+        yOut.StickY = SIM.leftStickY
+      else
+        xOut.StickX = SIM.rightStickX
+        yOut.StickY = SIM.rightStickY
+      end
+    end
+    rawget(pcObj, "__state")._props.GetInputAnalogKeyState = function(_, fkey)
+      local kname = (type(fkey) == "table" and fkey.KeyName and fkey.KeyName.ToString) and fkey.KeyName:ToString() or ""
+      if kname == "Gamepad_LeftX" then return SIM.leftStickX end
+      if kname == "Gamepad_LeftY" then return SIM.leftStickY end
+      if kname == "Gamepad_RightX" then return SIM.rightStickX end
+      if kname == "Gamepad_RightY" then return SIM.rightStickY end
+      return 0.0
     end
     rawget(pcObj, "__state")._outer = levelObj
 
@@ -841,11 +871,22 @@ def run_harness():
       assert(QuestPanelUI.widgets.rows[2].focusImg:IsVisible(), "Selected row 2 focusImg should be visible in gamepad mode")
 
       -- Right Stick scrolls detail pane
+      QuestPanelUI.widgets.detailScroll:SetScrollOffset(0)
       SIM.rightStickY = -0.8
       stepQuestPad()
-      assert((QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0) > 0, "Right stick did not scroll detailScroll")
+      local qStickOff = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
+      assert(qStickOff > 0, "Right stick did not scroll detailScroll")
       SIM.rightStickY = 0
       stepQuestPad()
+
+      -- D-Pad Right / Left scrolls detail pane on single-page "可触发" list
+      pressQuestBtn(3) -- RIGHT -> scroll down
+      local qDpadDown = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
+      assert(qDpadDown > qStickOff, "QuestPanel DPAD RIGHT did not scroll detailScroll down")
+      pressQuestBtn(1) -- LEFT -> scroll up
+      local qDpadUp = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
+      assert(qDpadUp < qDpadDown, "QuestPanel DPAD LEFT did not scroll detailScroll up")
+      QuestPanelUI.widgets.detailScroll:SetScrollOffset(0)
 
       -- A toggles tracked quest (and toggles back!)
       local wasTrk = ConfigState.isTracked(QuestPanelUI.selectedId)
@@ -1080,20 +1121,64 @@ def run_harness():
       SIM.keyDown[8] = false
       stepMap()
 
-      -- UP at quest #1 & LEFT/RIGHT inside "quests" MUST NOT leave "quests" or change city
+      -- UP at quest #1 & LEFT/RIGHT inside "quests" MUST NOT leave "quests" or change city,
+      -- and D-Pad LEFT/RIGHT must scroll the selected quest's description cleanly!
       local fixedCityKey = ConfigState.state.selected_city_key
+      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
       SIM.keyDown[2] = true -- UP
       stepMap()
       SIM.keyDown[2] = false
-      SIM.keyDown[1] = true -- LEFT
       stepMap()
-      SIM.keyDown[1] = false
-      SIM.keyDown[3] = true -- RIGHT
+      SIM.keyDown[3] = true -- RIGHT -> scroll description down
       stepMap()
+      local wmDpadDown = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+      assert(wmDpadDown > 0, "WorldMap DPAD RIGHT inside quests did not scroll questDetailScroll down")
       SIM.keyDown[3] = false
+      stepMap()
+      SIM.keyDown[1] = true -- LEFT -> scroll description back up
+      stepMap()
+      local wmDpadUp = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+      assert(wmDpadUp < wmDpadDown and wmDpadUp == 0, "WorldMap DPAD LEFT inside quests did not scroll questDetailScroll up")
+      SIM.keyDown[1] = false
       stepMap()
       assert(WorldMapUI.navZone == "quests" and WorldMapUI.selectedQuestIdx == 1, "UP/LEFT/RIGHT in quest list must stay in quest list")
       assert(ConfigState.state.selected_city_key == fixedCityKey, "LEFT/RIGHT in quest list must not switch city")
+      assert(WorldMapUI.widgets.padHintTxt:GetText():ToString():find("左右/摇杆", 1, true), "WorldMap quests footer hint missing D-Pad/Stick scroll hint")
+
+      -- Right Stick, Left Stick, GetInputAnalogKeyState fallback, and GetScrollOffsetOfEnd clamping in "quests"
+      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
+      SIM.rightStickY = -0.8
+      stepMap()
+      local wmRStick = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+      assert(wmRStick > 0, "Right stick did not scroll questDetailScroll on quest #1")
+      SIM.rightStickY = 0
+      stepMap()
+
+      SIM.leftStickY = -0.8
+      stepMap()
+      local wmLStick = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+      assert(wmLStick > wmRStick, "Left stick inside quests did not scroll questDetailScroll further down")
+      SIM.leftStickY = 0
+      stepMap()
+
+      -- Verify GetInputAnalogKeyState fallback when GetInputAnalogStickState returns 0,0
+      SIM.forceZeroStickState = true
+      SIM.rightStickY = 0.8
+      stepMap()
+      local wmFallbackUp = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+      assert(wmFallbackUp < wmLStick, "GetInputAnalogKeyState fallback did not scroll questDetailScroll up")
+      SIM.rightStickY = 0
+      SIM.forceZeroStickState = false
+      stepMap()
+
+      -- Verify GetScrollOffsetOfEnd clamp (never overshoots past 400.0)
+      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(395.0)
+      SIM.rightStickY = -1.0
+      stepMap()
+      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 400.0, "Gamepad.scrollBy did not clamp to GetScrollOffsetOfEnd")
+      SIM.rightStickY = 0
+      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
+      stepMap()
 
       if #testCity.entries >= 2 then
         SIM.keyDown[4] = true -- DOWN -> quest #2
@@ -1107,7 +1192,7 @@ def run_harness():
         local detail2 = WorldMapUI.widgets.questDetailTxt:GetText():ToString()
         assert(detail2:find(ev2Clean, 1, true), "questDetailTxt did not update to quest #2: " .. detail2)
 
-        -- Right Stick scrolls questDetailScroll
+        -- Right Stick scrolls questDetailScroll on quest #2
         SIM.rightStickY = -0.8
         stepMap()
         assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) > 0, "Right stick did not scroll questDetailScroll")

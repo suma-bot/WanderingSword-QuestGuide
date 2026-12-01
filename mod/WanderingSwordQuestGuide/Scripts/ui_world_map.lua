@@ -672,6 +672,12 @@ local function buildWorldMapUI(view)
       local detailOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
       local detailBg = Utils.constructWidget(view, "/Script/UMG.Image")
       local detailScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
+      if detailScroll then
+        pcall(function()
+          detailScroll:SetAlwaysShowScrollbar(false)
+          detailScroll:SetScrollBarVisibility(0)
+        end)
+      end
       local questDetailTxt = Utils.createRichText(view, "RichTextStyle-12", 356.0, true, 356.0, 0)
       if detailOverlay and detailScroll and questDetailTxt then
         if detailBg then
@@ -1046,7 +1052,7 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       local totalCities = #cities
       local hintStr
       if WorldMapUI.navZone == "quests" then
-        hintStr = "<Y>上下</>选任务  <Y>右摇杆</>滚说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+        hintStr = "<Y>上下</>选任务  <Y>左右/摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
       else
         local pageCue = (totalCities > MAX_CITY_PILLS) and "  <Y>(LB/RB)</>翻页" or ""
         hintStr = "<Y>十字键</>选城" .. pageCue .. "  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
@@ -1228,12 +1234,12 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
   local entries = selCS and selCS.entries or {}
   local numEntries = math.min(#entries, MAX_CITY_QUEST_ROWS)
 
+  local scrollTarget = W.questDetailScroll or W.cityScroll
   local ry = Gamepad.rightStickY()
-  if math.abs(ry) > 0.20 then
-    local scrollTarget = W.questDetailScroll or W.cityScroll
-    if scrollTarget then
-      Gamepad.scrollBy(scrollTarget, -ry * 22.0)
-    end
+  local ly = (WorldMapUI.navZone == "quests") and Gamepad.leftStickY() or 0
+  local stickY = (math.abs(ry) >= math.abs(ly)) and ry or ly
+  if math.abs(stickY) > 0.20 and scrollTarget then
+    Gamepad.scrollBy(scrollTarget, -stickY * 22.0)
   end
 
   if WorldMapUI.navZone == "quests" and numEntries == 0 then
@@ -1338,6 +1344,12 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
           Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
         end
       end
+      return
+    elseif Gamepad.repeated(Gamepad.KEY.LEFT) then
+      if scrollTarget then Gamepad.scrollBy(scrollTarget, -76.0) end
+      return
+    elseif Gamepad.repeated(Gamepad.KEY.RIGHT) then
+      if scrollTarget then Gamepad.scrollBy(scrollTarget, 76.0) end
       return
     elseif Gamepad.justPressed(Gamepad.KEY.A) then
       local ev = entries[WorldMapUI.selectedQuestIdx]
