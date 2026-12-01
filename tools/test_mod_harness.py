@@ -1409,13 +1409,23 @@ def run_harness():
       local savedTrk = ConfigState.state.tracked_id
       local savedSelCity = ConfigState.state.selected_city_key
       ConfigState.state.tracked_id = ""
-      Evaluator.refresh(QuestDB, true)
+      local baseSnap = Evaluator.refresh(QuestDB, true)
+      local baseCityCount = #(baseSnap.sortedCities or {})
       stepMap()
       assert(WorldMapUI.widgets.trackedBox:IsVisible() == true,
         "trackedBox must stay visible even when no quest is tracked")
       local untrackedStr = WorldMapUI.widgets.trackedTxt:GetText():ToString()
       assert(untrackedStr:find("<Y>目标：</>未选择", 1, true) and untrackedStr:find("<Y>追踪：</>未追踪", 1, true),
         "Untracked trackedTxt placeholder mismatch: " .. untrackedStr)
+
+      -- Tracking a multi-city quest (e.g. Q_11695: 蝴蝶村 -> 南渝村 -> 谭城) MUST NOT inflate pending city count
+      ConfigState.setTracked("Q_11695")
+      local trkSnap = Evaluator.refresh(QuestDB, true)
+      assert(#(trkSnap.sortedCities or {}) == baseCityCount,
+        string.format("Tracking multi-city quest Q_11695 changed pending city count (%d -> %d)", baseCityCount, #(trkSnap.sortedCities or {})))
+      ConfigState.state.tracked_id = ""
+      Evaluator.refresh(QuestDB, true)
+      stepMap()
       for _, pill in ipairs(WorldMapUI.widgets.cityPills) do
         if pill.cityKey == "" then
           assert(rawget(pill.root, "__state")._vis == Utils.VIS_HIDDEN,

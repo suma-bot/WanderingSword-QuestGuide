@@ -540,7 +540,8 @@ local function buildWorldMapUI(view)
         local h3 = dirHeaderHBox:AddChildToHorizontalBox(wNext.root)
         if h3 and h3:IsValid() then pcall(function() h3:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 }); h3:SetVerticalAlignment(2) end) end
 
-        local sd = cardVBox:AddChildToVerticalBox(dirHeaderHBox)
+        local dirHeaderWrap = makeFixedBox(view, 380.0, 32.0, dirHeaderHBox)
+        local sd = cardVBox:AddChildToVerticalBox(dirHeaderWrap or dirHeaderHBox)
         if sd and sd:IsValid() then
           pcall(function() sd:SetHorizontalAlignment(0); sd:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 6 }) end)
         end
@@ -549,11 +550,13 @@ local function buildWorldMapUI(view)
         W.btnCityNext, W.txtCityNext = wNext.btn, wNext.txt
       end
 
-      -- Aligned Fixed-Height 4x3 Grid of Native Station City Plates (122x34 each -> unused slots stay VIS_HIDDEN so frame never jumps)
+      -- Aligned Fixed-Height 4x3 Grid of Native Station City Plates (380x160 fixed wrapper + VIS_HIDDEN empty slots)
+      local cityGridVBox = Utils.constructWidget(view, "/Script/UMG.VerticalBox")
+      local gridHost = cityGridVBox or cardVBox
       for r = 1, 4 do
         local rowHBox = Utils.constructWidget(view, "/Script/UMG.HorizontalBox")
         if rowHBox then
-          local sr = cardVBox:AddChildToVerticalBox(rowHBox)
+          local sr = gridHost:AddChildToVerticalBox(rowHBox)
           if sr and sr:IsValid() then
             pcall(function() sr:SetHorizontalAlignment(0); sr:SetPadding({ Left = 0, Top = 1, Right = 0, Bottom = 5 }) end)
           end
@@ -575,6 +578,14 @@ local function buildWorldMapUI(view)
               }
             end
           end
+        end
+      end
+      if cityGridVBox then
+        local cityGridWrap = makeFixedBox(view, 380.0, 160.0, cityGridVBox)
+        if cityGridWrap then pcall(function() Utils.clipBounds(cityGridWrap) end) end
+        local sg = cardVBox:AddChildToVerticalBox(cityGridWrap or cityGridVBox)
+        if sg and sg:IsValid() then
+          pcall(function() sg:SetHorizontalAlignment(0) end)
         end
       end
 

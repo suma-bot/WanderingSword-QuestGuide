@@ -566,46 +566,46 @@ function Evaluator.refresh(questDB, force)
       end
     end
 
-    -- Aggregate city markers for real Triggerable + Active Native quests (exclude static memos so World Map stays 100% accurate)
+    -- Aggregate city markers for real Triggerable + Active Native quests (exclude static memos so World Map stays 100% accurate).
+    -- Always anchor each quest strictly to its primary city (cities[1]) so toggling tracking never inflates pending city counts.
     if (isTriggerableTab and st ~= "memo" and st ~= "read_marked") or st == "active_native" then
       local cities = entry.cities or (entry.city and { entry.city } or {})
       local isThisTracked = (trackedId ~= "" and entry.id == trackedId)
-      for idx, cName in ipairs(cities) do
-        if idx == 1 or isThisTracked then
-          local cs = ensureCityStat(cName)
-          if cs then
-            if st == "ready" or st == "active_hidden" then
-              cs.readyCount = cs.readyCount + 1
-            elseif st == "unmet_cond" then
-              cs.unmetCount = cs.unmetCount + 1
-            elseif st == "need_prereq" then
-              cs.prereqCount = cs.prereqCount + 1
-            elseif st == "active_native" then
-              cs.activeCount = cs.activeCount + 1
-            end
-            if ev.hasDeadline then
-              cs.urgentCount = cs.urgentCount + 1
-            end
-            if isThisTracked then
-              cs.isTrackedTarget = true
-            end
-            cs.entries[#cs.entries + 1] = ev
-            if entry.key_npcs then
-              for _, npcItem in ipairs(entry.key_npcs) do
-                local nName = type(npcItem) == "table" and npcItem.name or tostring(npcItem)
-                local nCity = type(npcItem) == "table" and npcItem.city or nil
-                if nName and nName ~= "" and (not nCity or CityNodes.resolve(nCity) == cs.node) then
-                  if not cs.keyNPCMap[nName] then
-                    cs.keyNPCMap[nName] = true
-                    cs.keyNPCList[#cs.keyNPCList + 1] = nName
-                  end
+      local primaryCity = cities[1]
+      if primaryCity and primaryCity ~= "" then
+        local cs = ensureCityStat(primaryCity)
+        if cs then
+          if st == "ready" or st == "active_hidden" then
+            cs.readyCount = cs.readyCount + 1
+          elseif st == "unmet_cond" then
+            cs.unmetCount = cs.unmetCount + 1
+          elseif st == "need_prereq" then
+            cs.prereqCount = cs.prereqCount + 1
+          elseif st == "active_native" then
+            cs.activeCount = cs.activeCount + 1
+          end
+          if ev.hasDeadline then
+            cs.urgentCount = cs.urgentCount + 1
+          end
+          if isThisTracked then
+            cs.isTrackedTarget = true
+          end
+          cs.entries[#cs.entries + 1] = ev
+          if entry.key_npcs then
+            for _, npcItem in ipairs(entry.key_npcs) do
+              local nName = type(npcItem) == "table" and npcItem.name or tostring(npcItem)
+              local nCity = type(npcItem) == "table" and npcItem.city or nil
+              if nName and nName ~= "" and (not nCity or CityNodes.resolve(nCity) == cs.node) then
+                if not cs.keyNPCMap[nName] then
+                  cs.keyNPCMap[nName] = true
+                  cs.keyNPCList[#cs.keyNPCList + 1] = nName
                 end
               end
-            elseif entry.trigger_npc and entry.trigger_npc ~= "" and idx == 1 then
-              if not cs.keyNPCMap[entry.trigger_npc] then
-                cs.keyNPCMap[entry.trigger_npc] = true
-                cs.keyNPCList[#cs.keyNPCList + 1] = entry.trigger_npc
-              end
+            end
+          elseif entry.trigger_npc and entry.trigger_npc ~= "" then
+            if not cs.keyNPCMap[entry.trigger_npc] then
+              cs.keyNPCMap[entry.trigger_npc] = true
+              cs.keyNPCList[#cs.keyNPCList + 1] = entry.trigger_npc
             end
           end
         end
