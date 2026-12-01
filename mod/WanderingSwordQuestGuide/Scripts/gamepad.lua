@@ -97,6 +97,12 @@ end
 
 local cachedPC = nil
 local cachedFKeys = nil
+local stickOutLX, stickOutLY = {}, {}
+local stickOutRX, stickOutRY = {}, {}
+
+function Gamepad.clearCache()
+  cachedPC = nil
+end
 
 local function findLivePlayerController()
   if Utils.live(cachedPC) then return cachedPC end
@@ -149,17 +155,18 @@ local function findLivePlayerController()
   return nil
 end
 
-local function readStickPair(pc, stickIdx)
+local function readStickPair(pc, stickIdx, outX, outY)
   local sx, sy = 0, 0
-  if not pc then return sx, sy end
+  if not pc then return false, sx, sy end
   -- UE4SS 4.0 requires Lua {} tables for float& Out params (populated as outX.StickX / outY.StickY);
-  -- also accept positional [1] / direct return values for test harnesses.
-  local outX, outY = {}, {}
+  -- also accept positional [1] / direct return values for test harnesses. Reuse out tables to avoid 100Hz GC churn.
+  outX.StickX = nil; outX[1] = nil
+  outY.StickY = nil; outY[1] = nil
   local ok, a, b = pcall(function()
     if not pc.GetInputAnalogStickState then return nil, nil end
     return pc:GetInputAnalogStickState(stickIdx, outX, outY)
   end)
-  if ok then
+  if ok and (outX.StickX ~= nil or outX[1] ~= nil or type(a) == "number" or outY.StickY ~= nil or outY[1] ~= nil or type(b) == "number") then
     if type(outX.StickX) == "number" then sx = outX.StickX
     elseif type(outX[1]) == "number" then sx = outX[1]
     elseif type(a) == "number" then sx = a end
@@ -167,8 +174,9 @@ local function readStickPair(pc, stickIdx)
     if type(outY.StickY) == "number" then sy = outY.StickY
     elseif type(outY[1]) == "number" then sy = outY[1]
     elseif type(b) == "number" then sy = b end
+    return true, sx, sy
   end
-  return sx, sy
+  return false, sx, sy
 end
 
 local function getAnalogFKeys()
@@ -193,10 +201,14 @@ local function readPlayerControllerSticks()
   local pc = findLivePlayerController()
   if not Utils.live(pc) then return lx, ly, rx, ry end
 
-  lx, ly = readStickPair(pc, 0) -- 0 = CAS_LeftStick
-  rx, ry = readStickPair(pc, 1) -- 1 = CAS_RightStick
+  local okL, lvx, lvy = readStickPair(pc, 0, stickOutLX, stickOutLY) -- 0 = CAS_LeftStick
+  local okR, rvx, rvy = readStickPair(pc, 1, stickOutRX, stickOutRY) -- 1 = CAS_RightStick
+  lx, ly = lvx, lvy
+  rx, ry = rvx, rvy
 
-  if (lx == 0 and ly == 0 and rx == 0 and ry == 0) then
+  -- Only fall back to GetInputAnalogKeyState when GetInputAnalogStickState actually failed/unavailable
+  -- (not when centered sticks merely report 0.0, 0.0) to avoid unnecessary 200Hz FKey struct copies.
+  if (not okL or not okR) then
     local ks = getAnalogFKeys()
     if ks then
       local function keyVal(fkey)
@@ -206,8 +218,8 @@ local function readPlayerControllerSticks()
         end)
         return (ok and type(v) == "number") and v or 0
       end
-      lx, ly = keyVal(ks.LX), keyVal(ks.LY)
-      rx, ry = keyVal(ks.RX), keyVal(ks.RY)
+      if not okL then lx, ly = keyVal(ks.LX), keyVal(ks.LY) end
+      if not okR then rx, ry = keyVal(ks.RX), keyVal(ks.RY) end
     end
   end
   return lx, ly, rx, ry

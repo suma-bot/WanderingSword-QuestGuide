@@ -23,8 +23,8 @@
   - **触发条件实时核验（`✔ / ✘`）**：直连 `QuestManager`、`NPCManager`、`ItemManager`、`TeamManager`、`QuestFuncLib`，实时展示 NPC 好感数值、队友在队状态、道具数量、属性与前置完成度；
   - **限时/截止节点、唯一道具预留提醒、互斥分支抉择与完整分步攻略/奖励**。
 
-### 3. 隐藏奇遇与未收录对话（总计 334 条指引）
-- 共收录 **334 条** 指引（`248` 条原生支线全覆盖 + `86` 条底层 `bIsShow == false` 隐藏奇遇、特殊触发事件与防坑备忘），与引擎首步 `MapTriggers` 自动交叉校准。
+### 3. 隐藏奇遇与未收录对话（总计 341 条指引）
+- 共收录 **341 条** 指引（`248` 条原生支线全覆盖 + `93` 条底层 `bIsShow == false` 隐藏奇遇、特殊触发事件与防坑备忘），与引擎首步 `MapTriggers` 自动交叉校准。
 - 支持底层 `QuestStep` / 存档道具 / 武学 / 切磋状态自动完结，也支持手动标记 **`[已阅]`**（持久化至 `Data/user_state.lua`）。
 
 ### 4. 世界地图（`BPMV_JHNeoUIWorldMap3_C`）城市角标与 NPC 速查侧栏
@@ -96,10 +96,10 @@
 │       ├── utils.lua                 # UE4SS 4.0 安全反射、富文本转义与控件工厂
 │       └── data/                     # 城市坐标、实体名称字典与 8 个章节/隐藏事件 Lua 库
 └── tools/                            # 离线数据编译、完整性审计与 Lua 5.4 严格测试套件
-    ├── generate_quest_guide_db.py    # 编译器：生成全部 8 个 Lua 任务库（334 条）
+    ├── generate_quest_guide_db.py    # 编译器：生成全部 8 个 Lua 任务库（341 条）
     ├── audit_quest_database.py       # 审计器：校验全覆蓋率、ID 引用完整性与零 BOM / 文件同步
     ├── test_mod_harness.py           # 测试集：严格 UObject 元表模拟 + 全 7 章 + UI/手柄交互回归测试
-    └── curated_*.py                  # 248 原生支线 + 86 隐藏奇遇与备忘源码
+    └── curated_*.py                  # 248 原生支线 + 93 隐藏奇遇与备忘源码
 ```
 
 ### 安装方式

@@ -208,7 +208,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
+      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教庆功叙旧（衔接《乘黄试炼》）" },
     },
     cond_reqs = {},
     prereq_text = "完成南疆主线终战《决战长生殿》[8830]，且在五仙教触发巫婆婆/蓝孔雀战后收尾[17300]（白惟一存活线）",
@@ -241,7 +241,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
+      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教庆功叙旧（衔接《乘黄试炼》）" },
       { type = 4, id = 17335, num = 4, root_id = 17320, label = "乘黄试炼" },
     },
     cond_reqs = {},

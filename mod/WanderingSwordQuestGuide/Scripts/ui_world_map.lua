@@ -1368,6 +1368,12 @@ end
 function WorldMapUI.reset()
   setCloseBlocked(false, nil)
   destroyFocusTrap()
+  local W = WorldMapUI.widgets
+  if W then
+    for _, w in ipairs({ W.markerLayer, W.uiRoot }) do
+      if Utils.live(w) then pcall(function() w:RemoveFromParent() end) end
+    end
+  end
   WorldMapUI.view = nil
   WorldMapUI.viewAddr = 0
   WorldMapUI.widgets = nil
@@ -1381,6 +1387,7 @@ function WorldMapUI.reset()
   WorldMapUI.focusTrapBtn = nil
   WorldMapUI._focusDiverted = false
   clearBGuardState()
+  Gamepad.clearCache()
 end
 
 function WorldMapUI.retire()

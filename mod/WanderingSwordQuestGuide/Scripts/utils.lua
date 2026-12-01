@@ -162,6 +162,10 @@ function Utils.findClass(classPath)
   return nil
 end
 
+function Utils.clearAssetCache()
+  assetCache = {}
+end
+
 function Utils.findAsset(assetPath)
   local a = assetCache[assetPath]
   if a and a:IsValid() then return a end

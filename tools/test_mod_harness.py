@@ -265,6 +265,7 @@ def run_harness():
 
       function methods:AddChild(c) return addChildHelper(self, c) end
       function methods:SetContent(c) return addChildHelper(self, c) end
+      function methods:GetContent() return state._children[1] end
       function methods:AddChildToCanvas(c) return addChildHelper(self, c) end
       function methods:AddChildToOverlay(c) return addChildHelper(self, c) end
       function methods:AddChildToHorizontalBox(c) return addChildHelper(self, c) end
@@ -376,9 +377,7 @@ def run_harness():
         error("Tried storing reference to a Lua table for an 'Out' parameter when calling a UFunction")
       end
       if SIM.forceZeroStickState then
-        xOut.StickX = 0.0
-        yOut.StickY = 0.0
-        return
+        error("Simulated GetInputAnalogStickState unavailable")
       end
       if stickIdx == 0 then
         xOut.StickX = SIM.leftStickX
@@ -803,11 +802,12 @@ def run_harness():
       Evaluator.refresh(QuestDB, true)
       loopCallback()
       if QuestPanelUI.selectedId == wudangEntry.id then
+        assert(QuestPanelUI.widgets.accBar:GetFName():ToString() == "WSQG_AccBar", "accBar must carry WSQG_AccBar FName for LoadMap cleanup")
         local dtPlain = QuestPanelUI.widgets.detailTitleTxt:GetText():ToString():gsub("<[^>]+>", "")
         local ovPlain = QuestPanelUI.widgets.detailOverviewTxt:GetText():ToString()
         assert(not dtPlain:find("\n", 1, true), "detailTitleTxt must be single-line: " .. dtPlain)
         assert(not dtPlain:find("隐藏绝学", 1, true), "detailTitleTxt should strip editorial promo tag: " .. dtPlain)
-        assert(Utils.utf8Len(dtPlain) <= 21, "detailTitleTxt exceeded TitleBar cap: " .. dtPlain)
+        assert(Utils.utf8Len(dtPlain) <= 18, "detailTitleTxt exceeded TitleBar cap (would overlap actionHBox @ X=710): " .. dtPlain)
         assert(ovPlain:find("八卦游龙掌", 1, true), "Full title missing from overview fallback: " .. ovPlain)
       end
       ConfigState.state.filter_mode = origFilter
@@ -1393,19 +1393,37 @@ def run_harness():
     assert(ch5MaxSnap.byEntryId[QuestDB.byQuestId[29000].id].status == "ready", "29000 should unlock when maxDiff is true")
     SIM.maxDiff = false
 
-    -- Verify CurSaveDataItem (59) done_items & done_all_items, pool deduplication, and transitive prereq expiration!
+    -- Verify removed Steam-only achievement, split entries, CurSaveDataItem (59), StudySkill (52), & pool deduplication
+    assert(QuestDB.byId["DLG_LUOCUN_CAT_JADE"] == nil, "Unverifiable Steam achievement DLG_LUOCUN_CAT_JADE must be excluded")
+    for _, expectedSplitId in ipairs({
+      "DLG_PINGKANG_BOFANG_CHEST", "DLG_BIYOULIN_SIMALING",
+      "DLG_BEISHAN_GUSIGUI_QIN", "DLG_YANFU_LONGDINGTIAN_SPAR",
+      "DLG_WUJIA_TAOYUAN_WINE", "DLG_WUJIA_ANLEI_JINGLEI",
+      "DLG_YANFU_SHULIN_CHEST", "DLG_YANFU_RETURN_MUJIAN",
+      "H_17300", "H_17350", "H_17400", "H_17580", "H_17610", "H_17620",
+      "H_28790_MUXIA", "H_28810_XIEDAO",
+    }) do
+      assert(QuestDB.byId[expectedSplitId] ~= nil, "Expected split single-location entry missing: " .. expectedSplitId)
+    end
+
     SIM.everItems[100091] = true -- H_11800 done_items (even if sold/consumed from backpack!)
     SIM.items[100091] = nil
     SIM.everItems[10491] = true -- 五宝花蜜酒
     SIM.everItems[10431] = true -- 暗雷惊雷
+    SIM.skills[860] = true      -- 瑜伽经 StudySkill
     local itemSnap = Evaluator.refresh(QuestDB, true)
     local h11800Ev = itemSnap.byEntryId["H_11800"]
     assert(h11800Ev and h11800Ev.status == "done", "CurSaveDataItem(100091) must mark H_11800 done")
-    local taoyuanEv = itemSnap.byEntryId["DLG_WUJIA_TAOYUAN_BLADE"]
-    assert(taoyuanEv and taoyuanEv.status == "done", "CurSaveDataItem(10491+10431) done_all_items must mark DLG_WUJIA_TAOYUAN_BLADE done")
+    local taoyuanWineEv = itemSnap.byEntryId["DLG_WUJIA_TAOYUAN_WINE"]
+    assert(taoyuanWineEv and taoyuanWineEv.status == "done", "CurSaveDataItem(10491) must mark DLG_WUJIA_TAOYUAN_WINE done")
+    local bladeEv = itemSnap.byEntryId["DLG_WUJIA_ANLEI_JINGLEI"]
+    assert(bladeEv and bladeEv.status == "done", "CurSaveDataItem(10431) must mark DLG_WUJIA_ANLEI_JINGLEI done")
+    local yogaEv = itemSnap.byEntryId["H_11620"]
+    assert(yogaEv and yogaEv.status == "done", "StudySkill(860) must mark H_11620 done")
     SIM.everItems[100091] = nil
     SIM.everItems[10491] = nil
     SIM.everItems[10431] = nil
+    SIM.skills[860] = nil
 
     -- Check transitive prerequisite expiration explicitly: 16105==4 expires Q_11700 -> Pass 2 expires Q_11706!
     SIM.questSteps[16105] = 4
@@ -1437,7 +1455,20 @@ def run_harness():
 
     SIM.questSteps = savedSteps
 
-    -- Test hot-reload retirement cleanup (no leftover WSQG_* widgets)
+    -- Test LoadMap reset() cleans widget subtrees before re-attach on same pooled QuestView address, plus hot-reload retire()
+    loopCallback()
+    assert(QuestPanelUI.widgets ~= nil and Utils.live(QuestPanelUI.widgets.accBar), "Expected QuestPanelUI attached before reset test")
+    local prevAccBar = QuestPanelUI.widgets.accBar
+    local prevLeftRoot = QuestPanelUI.widgets.trigLeftRoot
+    local prevRightRoot = QuestPanelUI.widgets.trigRightRoot
+    QuestPanelUI.reset()
+    assert(QuestPanelUI.widgets == nil and QuestPanelUI.viewAddr == 0, "QuestPanelUI.reset() must clear widgets & viewAddr")
+    assert(prevAccBar:GetParent() == nil and prevLeftRoot:GetParent() == nil and prevRightRoot:GetParent() == nil,
+      "QuestPanelUI.reset() must RemoveFromParent all mod roots to prevent LoadMap SImage::OnPaint crash")
+    loopCallback()
+    assert(QuestPanelUI.widgets ~= nil and QuestPanelUI.widgets.accBar ~= prevAccBar,
+      "QuestPanelUI must cleanly rebuild widgets after LoadMap reset()")
+
     QuestPanelUI.retire()
     WorldMapUI.retire()
 

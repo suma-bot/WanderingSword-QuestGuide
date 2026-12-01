@@ -57,8 +57,8 @@ local function setContent(container, child)
   end
 end
 
-local function makeFixedBox(ownerView, w, h, child)
-  local sb = Utils.constructWidget(ownerView, "/Script/UMG.SizeBox")
+local function makeFixedBox(ownerView, w, h, child, customName)
+  local sb = Utils.constructWidget(ownerView, "/Script/UMG.SizeBox", customName)
   if not sb then return child end
   pcall(function()
     if w then sb:SetWidthOverride(w) end
@@ -115,8 +115,8 @@ end
 
 -- Clone of BPVE_QuestList (725x43 native bar: renwu04 BG + left 28x29 icon + left-aligned title @ Left=45 + optional right cue)
 local function makeNativeAccordionBar(ownerView, iconPath, titleText, customName, rightInteractive)
-  local sizeBox = makeFixedBox(ownerView, 725.0, 43.0)
-  local overlay = Utils.constructWidget(ownerView, "/Script/UMG.Overlay", customName)
+  local sizeBox = makeFixedBox(ownerView, 725.0, 43.0, nil, customName)
+  local overlay = Utils.constructWidget(ownerView, "/Script/UMG.Overlay", customName and (customName .. "_Overlay") or nil)
   local bgImg = Utils.constructWidget(ownerView, "/Script/UMG.Image")
   local iconImg = Utils.constructWidget(ownerView, "/Script/UMG.Image")
   local titleTxt = Utils.createRichText(ownerView, "RichTextStyle-17", 0, true)
@@ -319,7 +319,7 @@ local function makeQuestRowWidget(ownerView)
 end
 
 -- Clone of BPCMP_QuestDetail_DescTitle (930x43 single-line clipped native header, zero multi-line overflow)
-local function makeDescTitleBar(ownerView, iconPath, titleText, styleName)
+local function makeDescTitleBar(ownerView, iconPath, titleText, styleName, maxTxtWidth)
   local sizeBox = makeFixedBox(ownerView, 930.0, 43.0)
   local overlay = Utils.constructWidget(ownerView, "/Script/UMG.Overlay")
   local bgImg = Utils.constructWidget(ownerView, "/Script/UMG.Image")
@@ -353,12 +353,25 @@ local function makeDescTitleBar(ownerView, iconPath, titleText, styleName)
   end
 
   Utils.setRichText(txt, titleText)
-  local sTxt = overlay:AddChildToOverlay(txt)
+  local txtWidget = txt
+  if maxTxtWidth and maxTxtWidth > 0 then
+    local txtClip = Utils.constructWidget(ownerView, "/Script/UMG.CanvasPanel")
+    if txtClip then
+      local sInner = txtClip:AddChildToCanvas(txt)
+      if sInner and sInner:IsValid() then
+        pcall(function() sInner:SetPosition({ X = 0, Y = 2 }); sInner:SetSize({ X = maxTxtWidth, Y = 34 }) end)
+      end
+      local txtBox = makeFixedBox(ownerView, maxTxtWidth, 34.0, txtClip)
+      pcall(function() Utils.clipBounds(txtClip) end)
+      txtWidget = txtBox or txtClip
+    end
+  end
+  local sTxt = overlay:AddChildToOverlay(txtWidget)
   if sTxt and sTxt:IsValid() then
     pcall(function()
       sTxt:SetHorizontalAlignment(1)
       sTxt:SetVerticalAlignment(2)
-      sTxt:SetPadding({ Left = 49.0, Top = 0, Right = 260.0, Bottom = 0 })
+      sTxt:SetPadding({ Left = 49.0, Top = 0, Right = (maxTxtWidth and maxTxtWidth > 0) and 270.0 or 260.0, Bottom = 0 })
     end)
   end
 
@@ -440,7 +453,14 @@ local function cleanupExistingModWidgets(cLeft, cRight)
         local n = panel:GetChildrenCount()
         for i = n - 1, 0, -1 do
           local child = panel:GetChildAt(i)
-          if Utils.isNamedModWidget(child) then
+          local isMod = Utils.isNamedModWidget(child)
+          if not isMod and Utils.live(child) then
+            local okC, inner = pcall(function() return child:GetContent() end)
+            if okC and Utils.isNamedModWidget(inner) then
+              isMod = true
+            end
+          end
+          if isMod then
             child:RemoveFromParent()
           end
         end
@@ -634,8 +654,8 @@ local function buildUIForView(view)
     local sActBar = cRight:AddChildToCanvas(actionHBox)
     if sActBar and sActBar:IsValid() then
       pcall(function()
-        sActBar:SetPosition({ X = 680, Y = 81 })
-        sActBar:SetSize({ X = 260, Y = 26 })
+        sActBar:SetPosition({ X = 710, Y = 81 })
+        sActBar:SetSize({ X = 236, Y = 26 })
         sActBar:SetAutoSize(true)
         sActBar:SetZOrder(40)
       end)
@@ -670,8 +690,8 @@ local function buildUIForView(view)
       W.detailScroll = detailScroll
       W.detailVBox = detailVBox
 
-      -- Exact clone of BPCMP_QuestDetail_DescTitle at top of VE_Detail
-      local titleBar = makeDescTitleBar(view, TEX_ACC_ICON, "任务详情", "RichTextStyle-19")
+      -- Exact clone of BPCMP_QuestDetail_DescTitle at top of VE_Detail (hard-clipped at 610px so it never overlaps actionHBox @ X=710)
+      local titleBar = makeDescTitleBar(view, TEX_ACC_ICON, "任务详情", "RichTextStyle-19", 610.0)
       if titleBar then
         local st = detailVBox:AddChildToVerticalBox(titleBar.root)
         if st and st:IsValid() then pcall(function() st:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 8 }) end) end
@@ -1094,7 +1114,7 @@ local function updateTriggerableUI(evalSnap, questDB)
       local cleanHead = Utils.cleanTitle(e.title or "", e.city)
       if cleanHead == "" then cleanHead = rawTitle end
       local cityLen = Utils.utf8Len(cityPart)
-      local headTrunc = Utils.utf8Trunc(cleanHead, math.max(9, 20 - cityLen))
+      local headTrunc = Utils.utf8Trunc(cleanHead, math.max(8, 17 - cityLen))
       Utils.setRichText(W.detailTitleTxt, Utils.escapeRich(cityPart .. headTrunc))
 
       local overview = sec.overviewBlock
@@ -1586,6 +1606,9 @@ function QuestPanelUI.reset()
     else
       pcall(setPadAnchorActive, W, false)
     end
+    for _, w in ipairs({ W.accBar, W.trigLeftRoot, W.actionHBox, W.trigRightRoot, W.padAnchor }) do
+      if Utils.live(w) then pcall(function() w:RemoveFromParent() end) end
+    end
   end
   QuestPanelUI.view = nil
   QuestPanelUI.vm = nil
@@ -1601,6 +1624,8 @@ function QuestPanelUI.reset()
   QuestPanelUI.lastNativeRenderedSig = ""
   QuestPanelUI.lastTriggerDetailSig = ""
   Utils.clearTextCache()
+  Utils.clearAssetCache()
+  Gamepad.clearCache()
 end
 
 function QuestPanelUI.retire()
