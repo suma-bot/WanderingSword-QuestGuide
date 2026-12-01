@@ -178,7 +178,7 @@ return {
       { type = 11, id = 7299, num = 0, label = "未推进：《犄角之蛇》" },
     },
     prereq_reqs = {
-      { type = 4, id = 17192, num = 4, label = "事件#17192" },
+      { type = 4, id = 17192, num = 4, root_id = 17190, label = "事件#17192" },
     },
     cond_reqs = {},
     prereq_text = "完成《兵祸之乱》后续调查[17155/17190]后在五仙教触发",
@@ -208,7 +208,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 17316, num = 4, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
+      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
     },
     cond_reqs = {},
     prereq_text = "完成南疆主线终战《决战长生殿》[8830]，且在五仙教触发巫婆婆/蓝孔雀战后收尾[17300]（白惟一存活线）",
@@ -241,8 +241,8 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 17335, num = 4, label = "乘黄试炼" },
-      { type = 4, id = 17316, num = 4, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
+      { type = 4, id = 17316, num = 4, root_id = 17300, label = "五仙教与通幽沼庆功叙旧（蓝孔雀/巫婆婆/商葶苧好感）" },
+      { type = 4, id = 17335, num = 4, root_id = 17320, label = "乘黄试炼" },
     },
     cond_reqs = {},
     prereq_text = "完成《乘黄试炼》[17320] 与前置[17316]",
@@ -270,7 +270,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 17541, num = 4, label = "事件#17541" },
+      { type = 4, id = 17541, num = 4, root_id = 17540, label = "事件#17541" },
     },
     cond_reqs = {},
     prereq_text = "晋升执法弟子[5850]后在武当派触发（武当镇派绝学大线！）",

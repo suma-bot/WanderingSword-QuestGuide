@@ -53,7 +53,7 @@ return {
       { name = "王石头", city = "洛村" },
     },
     main_gates = {
-      { type = 4, id = 5175, num = 4, label = "狂风寨救人·村民们的感谢" },
+      { type = 4, id = 5175, num = 4, root_id = 5176, label = "狂风寨救人·村民们的感谢" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -85,7 +85,7 @@ return {
       { name = "幻紫", city = "平康城" },
     },
     main_gates = {
-      { type = 4, id = 5175, num = 4, label = "狂风寨救人·村民们的感谢" },
+      { type = 4, id = 5175, num = 4, root_id = 5176, label = "狂风寨救人·村民们的感谢" },
     },
     cutoff_reqs = {
       { type = 11, id = 5863, num = 0, label = "未推进：《南疆之行·前往名剑山庄》" },
@@ -198,10 +198,12 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11314, num = 4, label = "谋生之道·回去和王氏一起等消息" },
+      { type = 4, id = 11314, num = 4, root_id = 11305, label = "谋生之道·回去和王氏一起等消息" },
     },
     cond_reqs = {},
-    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]开启",
+    pool_primary = 11335,
+    pool_siblings = { 11335, 11338, 11339, 11344 },
+    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]随机开启四道菜肴委托之一",
     steps_guide = {
       "寻找鲤鱼交给平康城王钧烹制酥骨鱼（津鲤村、姑苏城等地可钓）。",
     },
@@ -228,10 +230,12 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11314, num = 4, label = "谋生之道·回去和王氏一起等消息" },
+      { type = 4, id = 11314, num = 4, root_id = 11305, label = "谋生之道·回去和王氏一起等消息" },
     },
     cond_reqs = {},
-    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]开启",
+    pool_primary = 11335,
+    pool_siblings = { 11335, 11338, 11339, 11344 },
+    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]随机开启四道菜肴委托之一",
     steps_guide = {
       "收集茯苓交给平康城王钧烹制二陈汤（梧桐村、碧幽林可采）。",
     },
@@ -258,10 +262,12 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11314, num = 4, label = "谋生之道·回去和王氏一起等消息" },
+      { type = 4, id = 11314, num = 4, root_id = 11305, label = "谋生之道·回去和王氏一起等消息" },
     },
     cond_reqs = {},
-    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]开启",
+    pool_primary = 11335,
+    pool_siblings = { 11335, 11338, 11339, 11344 },
+    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]随机开启四道菜肴委托之一",
     steps_guide = { "提交优质生肉给平康城王钧熏制火腿。" },
     rewards_text = "火腿×3",
   },
@@ -287,10 +293,12 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11314, num = 4, label = "谋生之道·回去和王氏一起等消息" },
+      { type = 4, id = 11314, num = 4, root_id = 11305, label = "谋生之道·回去和王氏一起等消息" },
     },
     cond_reqs = {},
-    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]开启",
+    pool_primary = 11335,
+    pool_siblings = { 11335, 11338, 11339, 11344 },
+    prereq_text = "完成《谋生之道》[11305] 后再次与王钧对话[11332]随机开启四道菜肴委托之一",
     steps_guide = { "前往洛村找柳氏买/在田间采集水芹×5交还王钧。" },
     rewards_text = "碧涧羹×2",
   },
@@ -362,7 +370,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
@@ -460,7 +468,7 @@ return {
       { name = "郎中-魏老", city = "洛村" },
     },
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -562,7 +570,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11703, num = 4, label = "火药生意·前往凤凰洞采集硫磺，交给汤统" },
+      { type = 4, id = 11703, num = 4, root_id = 11700, label = "火药生意·前往凤凰洞采集硫磺，交给汤统" },
     },
     cond_reqs = {
       { type = 14, id = 12600, num = 30 },
@@ -602,7 +610,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11703, num = 4, label = "火药生意·前往凤凰洞采集硫磺，交给汤统" },
+      { type = 4, id = 11703, num = 4, root_id = 11700, label = "火药生意·前往凤凰洞采集硫磺，交给汤统" },
     },
     cond_reqs = {
       { type = 6, id = 12600, num = 30 },
@@ -635,7 +643,7 @@ return {
       { name = "道玄", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5201, num = 4, label = "武当求助·前往洛村西南方向的武当山，求见清虚道长" },
+      { type = 4, id = 5201, num = 4, root_id = 5200, label = "武当求助·前往洛村西南方向的武当山，求见清虚道长" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -671,7 +679,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11900, num = 4, label = "出师考验" },
+      { type = 4, id = 11900, num = 4, root_id = 11895, label = "出师考验" },
     },
     cond_reqs = {},
     prereq_text = "完成司马铃《出师考验》[11895]",
@@ -766,7 +774,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 11836, num = 4, label = "千金蟾衣·结识上官虹" },
+      { type = 4, id = 11836, num = 4, root_id = 11825, label = "千金蟾衣·结识上官虹" },
     },
     cond_reqs = {
       { type = 6, id = 10268, num = 40 },
@@ -864,7 +872,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11873, num = 4, label = "山猪为患·回梧桐村对话村长" },
+      { type = 4, id = 11873, num = 4, root_id = 11867, label = "山猪为患·回梧桐村对话村长" },
     },
     cond_reqs = {},
     prereq_text = "完成《山猪为患》[11867] 后在梧桐村触发",
@@ -968,11 +976,11 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 11903, num = 4, label = "出师考验" },
+      { type = 4, id = 11903, num = 4, root_id = 11895, label = "出师考验" },
     },
     cond_reqs = {
-      { type = 17, id = 11708, num = 0 },
       { type = 17, id = 10268, num = 0 },
+      { type = 17, id = 11708, num = 0 },
     },
     prereq_text = "完成《出师考验》[11895]，且【司马铃】与【上官虹】同时在队",
     deadline_text = "【限时】《晋升真武殿首座》[5980] 前截止",
@@ -1187,7 +1195,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5254, num = 4, label = "平康之行·路见不平" },
+      { type = 4, id = 5254, num = 4, root_id = 5246, label = "平康之行·路见不平" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1256,7 +1264,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 11412, num = 4, label = "比武招亲·故意为之" },
+      { type = 4, id = 11412, num = 4, root_id = 11405, label = "比武招亲·故意为之" },
     },
     cond_reqs = {},
     prereq_text = "完成《比武招亲》[11405]（若装有武家旧事DLC，则在《沙盘演武》[29800] 对应节点自动推进）",
@@ -1290,7 +1298,7 @@ return {
       { name = "老渔夫", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1324,7 +1332,7 @@ return {
       { name = "涤罪僧", city = "少林寺" },
     },
     main_gates = {
-      { type = 4, id = 5230, num = 4, label = "拜师武当·莫问授剑" },
+      { type = 4, id = 5230, num = 4, root_id = 5213, label = "拜师武当·莫问授剑" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1389,7 +1397,7 @@ return {
       { name = "龚进", city = "谭城" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 12606, num = 0, label = "未推进：《伤魂调·序曲》" },
@@ -1542,7 +1550,7 @@ return {
       { name = "陆博枭", city = "程家村" },
     },
     main_gates = {
-      { type = 4, id = 5303, num = 4, label = "再赴平康" },
+      { type = 4, id = 5303, num = 4, root_id = 5275, label = "再赴平康" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1573,7 +1581,7 @@ return {
       { name = "葛炎", city = "阎浮镇" },
     },
     main_gates = {
-      { type = 4, id = 5214, num = 4, label = "拜师武当·前往三清殿参加拜师大典" },
+      { type = 4, id = 5214, num = 4, root_id = 5213, label = "拜师武当·前往三清殿参加拜师大典" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1636,7 +1644,7 @@ return {
       { name = "道玄", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5230, num = 4, label = "拜师武当·莫问授剑" },
+      { type = 4, id = 5230, num = 4, root_id = 5213, label = "拜师武当·莫问授剑" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1671,7 +1679,7 @@ return {
       { name = "拳镇一方-洪金", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5317, num = 4, label = "晋升资深弟子" },
+      { type = 4, id = 5317, num = 4, root_id = 5242, label = "晋升资深弟子" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -1880,7 +1888,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5241, num = 4, label = "清河村疑云·返回弟子房休息" },
+      { type = 4, id = 5241, num = 4, root_id = 5231, label = "清河村疑云·返回弟子房休息" },
     },
     cutoff_reqs = {
       { type = 11, id = 5317, num = 0, label = "未推进：《晋升资深弟子》" },
@@ -1911,7 +1919,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5241, num = 4, label = "清河村疑云·返回弟子房休息" },
+      { type = 4, id = 5241, num = 4, root_id = 5231, label = "清河村疑云·返回弟子房休息" },
     },
     cutoff_reqs = {
       { type = 11, id = 5317, num = 0, label = "未推进：《晋升资深弟子》" },
@@ -1944,7 +1952,7 @@ return {
       { name = "元启", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5241, num = 4, label = "清河村疑云·返回弟子房休息" },
+      { type = 4, id = 5241, num = 4, root_id = 5231, label = "清河村疑云·返回弟子房休息" },
     },
     cutoff_reqs = {
       { type = 11, id = 5317, num = 0, label = "未推进：《晋升资深弟子》" },
@@ -1975,7 +1983,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5241, num = 4, label = "清河村疑云·返回弟子房休息" },
+      { type = 4, id = 5241, num = 4, root_id = 5231, label = "清河村疑云·返回弟子房休息" },
     },
     cutoff_reqs = {
       { type = 11, id = 5317, num = 0, label = "未推进：《晋升资深弟子》" },
@@ -2007,7 +2015,7 @@ return {
       { name = "道微", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5230, num = 4, label = "拜师武当·莫问授剑" },
+      { type = 4, id = 5230, num = 4, root_id = 5213, label = "拜师武当·莫问授剑" },
     },
     cutoff_reqs = {
       { type = 11, id = 5317, num = 0, label = "未推进：《晋升资深弟子》" },
@@ -2040,7 +2048,7 @@ return {
       { name = "刘雄", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -2073,7 +2081,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -2108,7 +2116,7 @@ return {
       { name = "元启", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -2143,7 +2151,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -2177,7 +2185,7 @@ return {
       { name = "道微", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5317, num = 4, label = "晋升资深弟子" },
+      { type = 4, id = 5317, num = 4, root_id = 5242, label = "晋升资深弟子" },
     },
     cutoff_reqs = {
       { type = 11, id = 5323, num = 0, label = "未推进：《晋升精英弟子》" },
@@ -2206,7 +2214,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5230, num = 4, label = "拜师武当·莫问授剑" },
+      { type = 4, id = 5230, num = 4, root_id = 5213, label = "拜师武当·莫问授剑" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -2266,7 +2274,7 @@ return {
       { name = "元疆", city = "幽云泽渡口" },
     },
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {
       { type = 11, id = 16014, num = 0, label = "未推进：《事件#16014》" },

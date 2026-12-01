@@ -22,7 +22,7 @@ return {
       { name = "白掌柜", city = "樊城" },
     },
     main_gates = {
-      { type = 4, id = 5748, num = 4, label = "晋升传功弟子" },
+      { type = 4, id = 5748, num = 4, root_id = 5750, label = "晋升传功弟子" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -211,14 +211,14 @@ return {
       { name = "兆成", city = "甘泉村" },
     },
     main_gates = {
-      { type = 4, id = 5813, num = 4, label = "天水祝寿·宴终人散" },
+      { type = 4, id = 5813, num = 4, root_id = 5780, label = "天水祝寿·宴终人散" },
     },
     cutoff_reqs = {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
       { type = 11, id = 21502, num = 0, label = "未推进：《事件#21502》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12112, num = 4, label = "四大武家" },
+      { type = 4, id = 12112, num = 4, root_id = 12110, label = "四大武家" },
     },
     cond_reqs = {},
     prereq_text = "第四章前往天水祝寿前后抵达【甘泉村】触发（队友【冷鹰】与神鹰门长线起点！）",
@@ -376,7 +376,7 @@ return {
       { name = "小红杏", city = "天水城" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 13079, num = 0, label = "未推进：《晦明朝夕》" },
@@ -410,7 +410,7 @@ return {
       { name = "元启", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5748, num = 4, label = "晋升传功弟子" },
+      { type = 4, id = 5748, num = 4, root_id = 5750, label = "晋升传功弟子" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -443,7 +443,7 @@ return {
       { name = "圆觉", city = "少林寺" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -474,7 +474,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -507,7 +507,7 @@ return {
       { name = "元启", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -540,7 +540,7 @@ return {
       { name = "总镖头李泰", city = "威远镖局" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -577,7 +577,7 @@ return {
       { name = "道微", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
@@ -651,7 +651,7 @@ return {
       { type = 11, id = 16079, num = 0, label = "未推进：《飞蝎使》" },
     },
     prereq_reqs = {
-      { type = 4, id = 16053, num = 4, label = "毒物商人" },
+      { type = 4, id = 16053, num = 4, root_id = 16040, label = "毒物商人" },
     },
     cond_reqs = {},
     prereq_text = "走毒物商人线完成[16040]，并在《大宦童安》处取得【人面蛛】",
@@ -748,12 +748,9 @@ return {
       { name = "厂卫弟子", city = "霹雳门" },
     },
     main_gates = {},
-    cutoff_reqs = {
-      { type = 11, id = 16601, num = 0, label = "未推进：《千机万发·孤山试炮》" },
-      { type = 11, id = 16602, num = 0, label = "未推进：《千机万发·孤山试炮》" },
-    },
+    cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 16111, num = 4, label = "千机万发·进入霹雳门参加宴会" },
+      { type = 4, id = 16111, num = 4, root_id = 16105, label = "千机万发·进入霹雳门参加宴会" },
     },
     cond_reqs = {},
     prereq_text = "《千机万发》进入霹雳门宴会[16111]后，孤山试炮[16601]前",

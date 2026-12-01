@@ -84,7 +84,7 @@ return {
       { type = 11, id = 20501, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 20033, num = 4, label = "劝阻肖寒光·元启挑战" },
+      { type = 4, id = 20033, num = 4, root_id = 20030, label = "劝阻肖寒光·元启挑战" },
     },
     cond_reqs = {},
     prereq_text = "完成《劝阻肖寒光》元启挑战[20033]后",
@@ -200,8 +200,8 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 20103, num = 4, label = "回天剑宗" },
-      { type = 4, id = 20085, num = 4, label = "厂卫动作" },
+      { type = 4, id = 20103, num = 4, root_id = 20100, label = "回天剑宗" },
+      { type = 4, id = 20085, num = 4, root_id = 20080, label = "厂卫动作" },
     },
     cond_reqs = {},
     prereq_text = "完成《回天剑宗》[20100] 与《厂卫动作》[20080]",
@@ -357,7 +357,7 @@ return {
       { type = 11, id = 20501, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 21199, num = 4, label = "阎浮镇凶案" },
+      { type = 4, id = 21199, num = 4, root_id = 21050, label = "阎浮镇凶案" },
     },
     cond_reqs = {},
     prereq_text = "完成《阎浮镇凶案》[21050]",
@@ -518,14 +518,19 @@ return {
     location = "武当派",
     trigger_npc = "",
     key_npcs = {},
-    main_gates = {
-      { type = 4, id = 22050, num = 4, label = "天佛窟·找寻清霄" },
-    },
+    main_gates = {},
     cutoff_reqs = {},
-    prereq_reqs = {
-      { type = 4, id = 17554, num = 4, label = "云相太极" },
-    },
+    prereq_reqs = {},
     cond_reqs = {},
+    any_trigger_reqs = {
+      {
+        { type = 4, id = 17554, num = 4, label = "云相太极" },
+        { type = 4, id = 22050, num = 4, root_id = 22000, label = "天佛窟·找寻清霄" },
+      },
+      {
+        { type = 4, id = 17568, num = 4, label = "云相太极" },
+      },
+    },
     prereq_text = "主线《天佛窟》找寻清霄[22050]完成后，且已完成《云相太极》[17542]",
     steps_guide = { "返回武当派参悟真武剑道至高传承。" },
     rewards_text = "武当真武绝学强化",
@@ -603,12 +608,12 @@ return {
       { name = "柏二爷", city = "仙人渡" },
     },
     main_gates = {
-      { type = 4, id = 5230, num = 4, label = "拜师武当·莫问授剑" },
+      { type = 4, id = 5230, num = 4, root_id = 5213, label = "拜师武当·莫问授剑" },
     },
     cutoff_reqs = {
-      { type = 11, id = 22010, num = 0, label = "未推进：《天佛窟·六派共议》" },
-      { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
       { type = 11, id = 5881, num = 0, label = "未推进：《南疆之行·前往五神殿，面见蓝孔雀》" },
+      { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
+      { type = 11, id = 22010, num = 0, label = "未推进：《天佛窟·六派共议》" },
     },
     prereq_reqs = {},
     cond_reqs = {},
@@ -734,7 +739,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28204, num = 4, label = "东海仙踪" },
+      { type = 4, id = 28204, num = 4, root_id = 28200, label = "东海仙踪" },
     },
     cond_reqs = {
       { type = 17, id = 19830, num = 0 },
@@ -767,7 +772,7 @@ return {
       { type = 11, id = 28793, num = 4, label = "未推进：《暮霞岛》" },
     },
     prereq_reqs = {
-      { type = 4, id = 28202, num = 4, label = "东海仙踪·前往游仙岛" },
+      { type = 4, id = 28202, num = 4, root_id = 28200, label = "东海仙踪·前往游仙岛" },
     },
     cond_reqs = {},
     prereq_text = "推进《东海仙踪》前往游仙岛[28202]后，乘船在东海触发（后段登暮霞岛寻宝需【司马铃】在队！）",
@@ -822,7 +827,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5001, num = 4, label = "葬龙谷之变" },
+      { type = 4, id = 5001, num = 4, root_id = 5000, label = "葬龙谷之变" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -855,11 +860,11 @@ return {
       { name = "丘掌柜", city = "姑苏城" },
     },
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {
-      { type = 11, id = 11406, num = 0, label = "未推进：《比武招亲·吕家招亲》" },
       { type = 11, id = 5603, num = 0, label = "未推进：《围攻不风山》" },
+      { type = 11, id = 11406, num = 0, label = "未推进：《比武招亲·吕家招亲》" },
     },
     prereq_reqs = {},
     cond_reqs = {},
@@ -1034,11 +1039,11 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5681, num = 4, label = "战后余波" },
+      { type = 4, id = 5681, num = 4, root_id = 5680, label = "战后余波" },
     },
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 30108, num = 4, label = "事件#30108" },
+      { type = 4, id = 30108, num = 4, root_id = 30105, label = "事件#30108" },
     },
     cond_reqs = {
       { type = 17, id = 17012, num = 1 },
@@ -1076,8 +1081,8 @@ return {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
     },
     prereq_reqs = {
-      { type = 4, id = 16107, num = 4, label = "千机万发·抵达霹雳门" },
-      { type = 4, id = 30095, num = 4, label = "流转" },
+      { type = 4, id = 16107, num = 4, root_id = 16105, label = "千机万发·抵达霹雳门" },
+      { type = 4, id = 30095, num = 4, root_id = 30080, label = "流转" },
     },
     cond_reqs = {},
     prereq_text = "必须同时满足三项前置：1) 第四章主线《百善未及一恶》[5820] 已完成；2) 霹雳门《千机万发》已抵达霹雳门[16107]；3) 和璞山庄《流转》[30080] 已完成！",
@@ -1146,13 +1151,13 @@ return {
     },
     main_gates = {},
     cutoff_reqs = {
+      { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
       { type = 11, id = 30635, num = 0, label = "未推进：《绮罗筵》" },
       { type = 11, id = 30645, num = 0, label = "未推进：《绮罗筵》" },
       { type = 11, id = 30652, num = 0, label = "未推进：《绮罗筵》" },
-      { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
     },
     prereq_reqs = {
-      { type = 4, id = 30347, num = 4, label = "绮罗筵" },
+      { type = 4, id = 30347, num = 4, root_id = 30150, label = "绮罗筵" },
     },
     cond_reqs = {
       { type = 17, id = 17012, num = 1 },
@@ -1251,7 +1256,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28086, num = 4, label = "带冷无情入仙人渡提举司（《海寇内应》开启钥匙！）" },
+      { type = 4, id = 28086, num = 4, root_id = 28080, label = "带冷无情入仙人渡提举司（《海寇内应》开启钥匙！）" },
     },
     cond_reqs = {},
     prereq_text = "【隐藏前置必看！】必须先带【冷无情】在队进入仙人渡触发提举司叙旧隐藏剧情[28080]！",
@@ -1343,7 +1348,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "完成《东海明珠》出海，在霹雳岛触发《蓬莱遗珍》总任务[32730]并寻得残破的芭蕉扇",
@@ -1373,7 +1378,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破莲花裳",
@@ -1403,7 +1408,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破火龙剑",
@@ -1433,7 +1438,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破紫竹篮",
@@ -1463,7 +1468,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破玄铁拐杖",
@@ -1493,7 +1498,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破无底葫芦",
@@ -1523,7 +1528,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破白玉圭",
@@ -1553,7 +1558,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     prereq_text = "开启《蓬莱遗珍》[32730] 并获得残破凤凰衫",

@@ -76,21 +76,50 @@ function Bridge.beginSnapshot()
   if not Utils.live(im) then pcall(function() im = FindFirstOf("ItemManager") end) end
   if not Utils.live(tm) then pcall(function() tm = FindFirstOf("TeamManager") end) end
 
+  local heroTeamInfo = nil
+  if Bridge.questLib and Bridge.questLib:IsValid() then
+    pcall(function()
+      local ti = Bridge.questLib:GetTeamInfoById(0)
+      if Utils.live(ti) then heroTeamInfo = ti end
+    end)
+  end
+
   local snap = {
     qm = Utils.live(qm) and qm or nil,
     nm = Utils.live(nm) and nm or nil,
     im = Utils.live(im) and im or nil,
     tm = Utils.live(tm) and tm or nil,
+    heroTeamInfo = heroTeamInfo,
     questStep = {},
     hasQuest = {},
+    childFinCount = {},
     favor = {},
     inTeam = {},
+    everItem = {},
+    learnedSkill = {},
+    defeatedNpc = {},
+    interactedNpc = {},
+    recruitedNpc = {},
+    nativeReq = {},
     itemCounts = nil,
     attr = {},
     dlc = {},
   }
   Bridge.snap = snap
   return (snap.qm ~= nil) or (Bridge.questLib ~= nil and Bridge.questLib:IsValid())
+end
+
+function Bridge.getHeroTeamInfo()
+  local s = Bridge.snap
+  if s and s.heroTeamInfo ~= nil then return s.heroTeamInfo end
+  if Bridge.questLib and Bridge.questLib:IsValid() then
+    local ok, ti = pcall(function() return Bridge.questLib:GetTeamInfoById(0) end)
+    if ok and Utils.live(ti) then
+      if s then s.heroTeamInfo = ti end
+      return ti
+    end
+  end
+  return nil
 end
 
 function Bridge.getQuestStep(qid)
@@ -124,9 +153,26 @@ function Bridge.hasQuest(qid)
       local st = Bridge.getQuestStep(qid)
       has = (st == 1 or st == 4 or st == 2)
     end
+  else
+    local st = Bridge.getQuestStep(qid)
+    has = (st == 1 or st == 4 or st == 2)
   end
   if s then s.hasQuest[qid] = has end
   return has
+end
+
+function Bridge.getChildFinishCount(qid)
+  qid = tonumber(qid)
+  if not qid or qid <= 0 then return 0 end
+  local s = Bridge.snap
+  if s and s.childFinCount[qid] ~= nil then return s.childFinCount[qid] end
+  local cnt = 0
+  if s and s.qm and s.qm.GetChildQuestFinishCount then
+    local ok, v = pcall(function() return s.qm:GetChildQuestFinishCount(qid) end)
+    if ok and type(v) == "number" then cnt = v end
+  end
+  if s then s.childFinCount[qid] = cnt end
+  return cnt
 end
 
 function Bridge.getFriendliness(npcId)
@@ -146,18 +192,44 @@ function Bridge.getFriendliness(npcId)
   return val
 end
 
+-- Calls UQuestFuncLib::CheckRequirement(FRequirementSetting Setting, FActionStateSetting InStateObject)
+-- Both struct arguments are mandatory in C++ (0x14136f2e0 -> 0x140f7d5b0); InStateObject.ObjectState supplies hero UTeamInfo.
 function Bridge.checkNativeRequirement(reqType, id, num)
   if not (Bridge.questLib and Bridge.questLib:IsValid()) then return nil end
+  local rt = tonumber(reqType) or 0
+  local rid = tonumber(id) or 0
+  local rnum = tonumber(num) or 0.0
+  local s = Bridge.snap
+  local cacheKey = string.format("%d:%d:%.4f", rt, rid, rnum)
+  if s and s.nativeReq[cacheKey] ~= nil then
+    local cached = s.nativeReq[cacheKey]
+    if cached == "nil" then return nil end
+    return cached
+  end
+
+  local setting = {
+    Type = rt,
+    ID = rid,
+    Id = rid,
+    Num = rnum,
+  }
+  local heroTI = Bridge.getHeroTeamInfo()
+  local stateObj = heroTI and { ObjectState = heroTI, IntState = 0 } or { IntState = 0 }
+
   local ok, res = pcall(function()
-    return Bridge.questLib:CheckRequirement({
-      Type = tonumber(reqType) or 0,
-      ID = tonumber(id) or 0,
-      Id = tonumber(id) or 0,
-      Num = tonumber(num) or 0.0,
-    })
+    return Bridge.questLib:CheckRequirement(setting, stateObj)
   end)
-  if ok and type(res) == "boolean" then return res end
-  return nil
+  if not ok and heroTI then
+    ok, res = pcall(function()
+      return Bridge.questLib:CheckRequirement(setting, { IntState = 0 })
+    end)
+  end
+
+  local out = (ok and type(res) == "boolean") and res or nil
+  if s then
+    s.nativeReq[cacheKey] = (out == nil) and "nil" or out
+  end
+  return out
 end
 
 function Bridge.isInTeam(npcId)
@@ -165,8 +237,7 @@ function Bridge.isInTeam(npcId)
   if not npcId or npcId <= 0 then return true end
   local s = Bridge.snap
   if s and s.inTeam[npcId] ~= nil then return s.inTeam[npcId] end
-  local inTeam = nil
-  inTeam = Bridge.checkNativeRequirement(17, npcId, 0)
+  local inTeam = Bridge.checkNativeRequirement(17, npcId, 0)
   if inTeam == nil and s and s.tm then
     local ok, v = pcall(function() return s.tm:IsInFightTeam(npcId) end)
     if ok and type(v) == "boolean" then inTeam = v end
@@ -214,6 +285,76 @@ function Bridge.getItemCount(itemId)
   return 0
 end
 
+-- Queries ItemManager.CurSaveItems (ERequirementType::CurSaveDataItem == 59):
+-- Returns true if itemId has EVER been obtained in the current save (even if sold, gifted, equipped, or consumed).
+function Bridge.hasEverObtainedItem(itemId)
+  itemId = tonumber(itemId)
+  if not itemId or itemId <= 0 then return false end
+  local s = Bridge.snap
+  if s and s.everItem[itemId] ~= nil then return s.everItem[itemId] end
+  local got = Bridge.checkNativeRequirement(59, itemId, 1)
+  if got == nil then
+    got = (Bridge.getItemCount(itemId) > 0)
+  elseif not got and Bridge.getItemCount(itemId) > 0 then
+    got = true
+  end
+  got = (got == true)
+  if s then s.everItem[itemId] = got end
+  return got
+end
+
+-- Queries ERequirementType::StudySkill (52) / Hero TeamInfo:HasSkillById(skillId)
+function Bridge.hasLearnedSkill(skillId)
+  skillId = tonumber(skillId)
+  if not skillId or skillId <= 0 then return false end
+  local s = Bridge.snap
+  if s and s.learnedSkill[skillId] ~= nil then return s.learnedSkill[skillId] end
+  local learned = Bridge.checkNativeRequirement(52, skillId, 1)
+  if learned == nil then
+    local ti = Bridge.getHeroTeamInfo()
+    if ti and ti.HasSkillById then
+      local ok, v = pcall(function() return ti:HasSkillById(skillId) end)
+      if ok and type(v) == "boolean" then learned = v end
+    end
+  end
+  learned = (learned == true)
+  if s then s.learnedSkill[skillId] = learned end
+  return learned
+end
+
+-- Queries NPCManager.NPCComparedIds (ERequirementType::CompareWin == 55)
+function Bridge.hasDefeatedNPC(npcId)
+  npcId = tonumber(npcId)
+  if not npcId or npcId <= 0 then return false end
+  local s = Bridge.snap
+  if s and s.defeatedNpc[npcId] ~= nil then return s.defeatedNpc[npcId] end
+  local won = (Bridge.checkNativeRequirement(55, npcId, 1) == true)
+  if s then s.defeatedNpc[npcId] = won end
+  return won
+end
+
+-- Queries ERequirementType::InteractWithNPC (51)
+function Bridge.hasInteractedNPC(npcId)
+  npcId = tonumber(npcId)
+  if not npcId or npcId <= 0 then return false end
+  local s = Bridge.snap
+  if s and s.interactedNpc[npcId] ~= nil then return s.interactedNpc[npcId] end
+  local hit = (Bridge.checkNativeRequirement(51, npcId, 1) == true)
+  if s then s.interactedNpc[npcId] = hit end
+  return hit
+end
+
+-- Queries ERequirementType::EnterTeamNPC (54)
+function Bridge.hasEverRecruitedNPC(npcId)
+  npcId = tonumber(npcId)
+  if not npcId or npcId <= 0 then return false end
+  local s = Bridge.snap
+  if s and s.recruitedNpc[npcId] ~= nil then return s.recruitedNpc[npcId] end
+  local rec = (Bridge.checkNativeRequirement(54, npcId, 1) == true) or Bridge.isInTeam(npcId)
+  if s then s.recruitedNpc[npcId] = rec end
+  return rec
+end
+
 function Bridge.getHeroAttr(attrId)
   attrId = tonumber(attrId)
   if not attrId then return nil end
@@ -253,16 +394,18 @@ function Bridge.getNPCDynamicLocation(npcId)
   return nil
 end
 
--- Evaluate a single structured requirement { type = <int|str>, id = <int>, num = <number>, label = <optional> }
+-- Evaluate a single structured requirement { type = <int|str>, id = <int>, num = <number>, label = <optional>, root_id = <optional> }
 -- Returns: passed (bool), richLine (string), kind ("prereq"|"cutoff"|"cond"|"dlc")
 local REQ_NAME_TO_CODE = {
   Item = 1, AttrLow = 2, AttrUp = 3, PreQuest = 4, SkillLv = 5,
   Friendliness = 6, GuildFriendliness = 7, GuildHonor = 8, JingMai = 9,
   HasQuest = 10, NoQuest = 11, Money = 12, OnlyHero = 13, FriendlinessUp = 14,
   ItemMax = 15, GuildHonorMax = 16, TeamMember = 17, AggregationItem = 18,
-  DifficultyMode = 28, CurrentSkillLv = 50, StudySkill = 52, SavedItem = 53,
-  EnterTeamNPC = 54, PreQuestOnHell = 58, CurSaveDataItem = 59,
-  bBuyDLC2 = 60, IsMaxDifficultyLevelUnlocked = 61, bBuyDLC_WuJiaJiuShi = 63, CheckNeiGong = 65,
+  HasNPCInfo = 26, FightingCapacity = 27, DifficultyMode = 28,
+  CurrentSkillLv = 50, InteractWithNPC = 51, StudySkill = 52, SavedItem = 53,
+  EnterTeamNPC = 54, CompareWin = 55, PreQuestOnHell = 58, CurSaveDataItem = 59,
+  bBuyDLC2 = 60, IsMaxDifficultyLevelUnlocked = 61, bBuyDLC_WuJiaJiuShi = 63,
+  WeaponRequirement = 64, CheckNeiGong = 65, CheckTower = 66,
 }
 
 function Bridge.evalRequirement(req, questTitleLookup)
@@ -274,6 +417,7 @@ function Bridge.evalRequirement(req, questTitleLookup)
   local id = tonumber(req.id) or 0
   local num = tonumber(req.num) or 0
   local customLabel = req.label
+  local rootId = tonumber(req.root_id) or 0
 
   local function qTitle(qid)
     if questTitleLookup and questTitleLookup[qid] then return questTitleLookup[qid] end
@@ -289,14 +433,33 @@ function Bridge.evalRequirement(req, questTitleLookup)
     if native ~= nil then passed = native end
     local qn = Utils.escapeRich(customLabel or qTitle(id))
     if targetStep == 4 then
+      -- If id itself failed (step==2), OR id is a sub-step of a non-repeatable root quest that ALREADY finished (rootStep==4)
+      -- without completing sub-step id, then another mutually exclusive branch was chosen -> permanently unreachable!
+      if not passed then
+        if curStep == 2 then
+          local line = string.format("前置《%s》(已失败)", qn)
+          return false, Utils.rtR("✘ " .. line), "cutoff"
+        end
+        if rootId > 0 and rootId ~= id then
+          local rStep = Bridge.getQuestStep(rootId)
+          if rStep == 4 or rStep == 2 then
+            local line = string.format("分支不符：《%s》", qn)
+            return false, Utils.rtR("✘ " .. line), "cutoff"
+          end
+        end
+      end
       local stateTxt = (curStep == 4) and "完成" or ((curStep == 1) and "进行中" or ((curStep == 2) and "失败" or "未做"))
       local line = string.format("前置《%s》(%s)", qn, stateTxt)
       return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "prereq"
     elseif targetStep == 1 then
+      -- If the step already advanced to 4 (Finished) or 2 (Failed), its 'step == 1 only' window has passed!
+      if not passed and (curStep == 4 or curStep == 2) then
+        local line = string.format("限时节点《%s》(已过)", qn)
+        return false, Utils.rtR("✘ " .. line), "cutoff"
+      end
       local line = string.format("进行中《%s》", qn)
       return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "prereq"
     elseif targetStep == 0 then
-      -- Must NOT have started quest id yet -> acts as a cutoff if already started/finished!
       local line = string.format("限《%s》前", qn)
       return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ 逾期：" .. line), "cutoff"
     else
@@ -305,30 +468,29 @@ function Bridge.evalRequirement(req, questTitleLookup)
     end
 
   elseif rtype == 10 then
-    -- HasQuest
     local passed = Bridge.hasQuest(id)
     local qn = Utils.escapeRich(customLabel or qTitle(id))
     local line = string.format("已接《%s》", qn)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "prereq"
 
   elseif rtype == 11 then
-    -- NoQuest (cutoff / mutual exclusion!)
     local targetStep = math.floor(num + 0.001)
     local passed
-    local native = Bridge.checkNativeRequirement(11, id, num)
-    if native ~= nil then
-      passed = native
-    elseif targetStep > 0 then
+    if targetStep > 0 then
       passed = (Bridge.getQuestStep(id) ~= targetStep)
     else
-      passed = not Bridge.hasQuest(id)
+      local native = Bridge.checkNativeRequirement(11, id, num)
+      if native ~= nil then
+        passed = native
+      else
+        passed = not Bridge.hasQuest(id)
+      end
     end
     local qn = Utils.escapeRich(customLabel or qTitle(id))
     local rawLine = customLabel and Utils.escapeRich(customLabel) or string.format("未触发《%s》", qn)
     return passed, passed and Utils.rtG("✔ " .. rawLine) or Utils.rtR("✘ 互斥/逾期：" .. rawLine), "cutoff"
 
   elseif rtype == 6 then
-    -- Friendliness >= num
     local cur = Bridge.getFriendliness(id)
     local need = math.floor(num + 0.001)
     local passed = (cur >= need)
@@ -337,7 +499,6 @@ function Bridge.evalRequirement(req, questTitleLookup)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
   elseif rtype == 14 then
-    -- FriendlinessUp < num
     local cur = Bridge.getFriendliness(id)
     local cap = math.floor(num + 0.001)
     local passed = (cur < cap)
@@ -346,26 +507,29 @@ function Bridge.evalRequirement(req, questTitleLookup)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
   elseif rtype == 17 or rtype == 54 then
-    -- TeamMember / EnterTeamNPC
-    local passed = (rtype == 17) and Bridge.isInTeam(id) or (Bridge.checkNativeRequirement(54, id, num) == true or Bridge.isInTeam(id))
+    local passed = (rtype == 17) and Bridge.isInTeam(id) or Bridge.hasEverRecruitedNPC(id)
     local npc = Utils.escapeRich(Lookup.npcName(id))
     local label = (rtype == 17) and string.format("%s在队 (%s)", npc, passed and "在队" or "不在队")
       or string.format("曾招募%s (%s)", npc, passed and "已满足" or "未满足")
     return passed, passed and Utils.rtG("✔ " .. label) or Utils.rtR("✘ " .. label), "cond"
 
-  elseif rtype == 1 then
-    -- Item >= num
+  elseif rtype == 1 or rtype == 18 then
     local need = math.max(1, math.floor(num + 0.001))
     local cur = Bridge.getItemCount(id)
-    local native = Bridge.checkNativeRequirement(1, id, need)
+    local native = Bridge.checkNativeRequirement(rtype, id, need)
     local passed = (native ~= nil) and native or (cur >= need)
     if passed and cur < need then cur = need end
     local iname = Utils.escapeRich(Lookup.itemName(id))
     local line = string.format("【%s】 %d/%d", iname, cur, need)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
+  elseif rtype == 59 then
+    local passed = Bridge.hasEverObtainedItem(id)
+    local iname = Utils.escapeRich(Lookup.itemName(id))
+    local line = string.format("曾获得【%s】", iname)
+    return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
+
   elseif rtype == 15 then
-    -- ItemMax < num
     local cap = math.floor(num + 0.001)
     local cur = Bridge.getItemCount(id)
     local native = Bridge.checkNativeRequirement(15, id, cap)
@@ -375,15 +539,13 @@ function Bridge.evalRequirement(req, questTitleLookup)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "cond"
 
   elseif rtype == 12 then
-    -- Money > num
     local need = math.floor(num + 0.001)
     local native = Bridge.checkNativeRequirement(12, 0, need)
-    local passed = (native ~= false)
+    local passed = (native ~= nil) and native or true
     local line = string.format("铜钱 ＞ %d", need)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
   elseif rtype == 2 or rtype == 3 then
-    -- AttrLow (>= num) / AttrUp (< num)
     local need = math.floor(num + 0.001)
     local cur = Bridge.getHeroAttr(id)
     local native = Bridge.checkNativeRequirement(rtype, id, num)
@@ -395,22 +557,32 @@ function Bridge.evalRequirement(req, questTitleLookup)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
   elseif rtype == 5 or rtype == 50 or rtype == 52 or rtype == 65 then
-    -- SkillLv / StudySkill / CheckNeiGong
     local need = math.max(1, math.floor(num + 0.001))
-    local native = Bridge.checkNativeRequirement(rtype, id, num)
-    local passed = (native == true)
+    local passed
+    if rtype == 52 then
+      passed = Bridge.hasLearnedSkill(id)
+    else
+      local native = Bridge.checkNativeRequirement(rtype, id, num)
+      passed = (native ~= nil) and native or Bridge.hasLearnedSkill(id)
+    end
     local sname = Utils.escapeRich(Lookup.skillName(id))
     local line = (rtype == 52) and string.format("已习得《%s》", sname)
       or string.format("《%s》≥%d级", sname, need)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
-  elseif rtype == 8 then
-    -- GuildHonor >= num
+  elseif rtype == 55 then
+    local passed = Bridge.hasDefeatedNPC(id)
+    local npc = Utils.escapeRich(Lookup.npcName(id))
+    local line = string.format("已切磋战胜%s", npc)
+    return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
+
+  elseif rtype == 8 or rtype == 7 then
     local need = math.floor(num + 0.001)
-    local native = Bridge.checkNativeRequirement(8, id, num)
+    local native = Bridge.checkNativeRequirement(rtype, id, num)
     local passed = (native == true)
     local gname = Utils.escapeRich(Lookup.guildName(id))
-    local line = string.format("%s贡献 ≥%d", gname, need)
+    local kindLbl = (rtype == 8) and "贡献" or "好感"
+    local line = string.format("%s%s ≥%d", gname, kindLbl, need)
     return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtR("✘ " .. line), "cond"
 
   elseif rtype == 60 then
@@ -421,8 +593,8 @@ function Bridge.evalRequirement(req, questTitleLookup)
   elseif rtype == 61 then
     local native = Bridge.checkNativeRequirement(61, id, num)
     local passed = (native == true)
-    local line = "解锁最高难度（二周目传承）"
-    return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "cond"
+    local line = "解锁极难难度（二周目传承）"
+    return passed, passed and Utils.rtG("✔ " .. line) or Utils.rtY("✘ " .. line), "dlc"
 
   elseif rtype == 63 then
     local passed = Bridge.hasDLC(63)

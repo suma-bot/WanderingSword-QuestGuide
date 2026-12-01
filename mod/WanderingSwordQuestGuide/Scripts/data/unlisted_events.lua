@@ -9,15 +9,14 @@ return {
     title = "【防坑备忘】全流程唯一道具与必留送礼物品总表",
     kind = "dialogue",
     is_hidden = true,
+    is_memo = true,
     min_chapter = 1,
     chapter_label = "第一章·初出茅庐（梧桐村～狂风寨）",
-    city = "梧桐村",
-    cities = { "梧桐村", "平康城", "姑苏城" },
-    location = "背包常驻备忘（阅毕可按 F8 标记已阅隐藏）",
+    city = "",
+    cities = {},
+    location = "背包常驻备忘（阅毕可标记已阅隐藏）",
     trigger_npc = "背包管理",
-    key_npcs = {
-      { name = "背包管理", city = "梧桐村" },
-    },
+    key_npcs = {},
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -82,7 +81,7 @@ return {
       { name = "江家小院", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5151, num = 4, label = "洛村寻人·前往梧桐村东边的洛村，寻找小彤" },
+      { type = 4, id = 5151, num = 4, root_id = 5150, label = "洛村寻人·前往梧桐村东边的洛村，寻找小彤" },
     },
     cutoff_reqs = {
       { type = 11, id = 5991, num = 0, label = "未推进：《英雄大会·前往山门，与师父清虚一起前往少林》" },
@@ -91,6 +90,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 12211, 12212 },
+    done_items = { 10393 },
     prereq_text = "主线《洛村寻人》[5150] 江小彤被掳离村后返回梧桐村江家小院",
     deadline_text = "【跨章限时】必须在主线第六章《英雄大会》[5990] 出发前往少林前拾取！逾期故居事件变动无法再捡！",
     unique_items_text = "获得唯一剧情信物【小彤的木剑】，请保留至第六章天山决战前触发[12213]回忆剧情！",
@@ -160,6 +160,7 @@ return {
     kind = "dialogue",
     is_hidden = true,
     min_chapter = 1,
+    max_chapter = 2,
     chapter_label = "第一章·初出茅庐（梧桐村～狂风寨）",
     city = "洛村",
     cities = { "洛村" },
@@ -169,12 +170,13 @@ return {
       { name = "洛村村民", city = "洛村" },
     },
     main_gates = {
-      { type = 4, id = 5172, num = 4, label = "狂风寨救人·将孩子们送回洛村" },
+      { type = 4, id = 5172, num = 4, root_id = 5176, label = "狂风寨救人·将孩子们送回洛村" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 15300, 15301, 15302 },
+    done_when_has_quest = { 15300, 15301, 15302 },
     prereq_text = "主线《狂风寨救人》[5176] 将被掳孩童安全送回洛村后",
     steps_guide = {
       "送回孩童后在洛村内走动与获救孩童家长对话，触发乡亲感恩小剧情。",
@@ -199,7 +201,7 @@ return {
       { name = "武当同门", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5241, num = 4, label = "清河村疑云·返回弟子房休息" },
+      { type = 4, id = 5241, num = 4, root_id = 5231, label = "清河村疑云·返回弟子房休息" },
     },
     cutoff_reqs = {
       { type = 11, id = 5247, num = 0, label = "未推进：《平康之行·前往武当东边的平康城》" },
@@ -235,6 +237,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 11800, 11801, 11803 },
+    done_items = { 100091 },
     prereq_text = "初次抵达平康城铁匠铺靠近或与铁匠张海交谈",
     steps_guide = {
       "前往平康城铁匠铺与张海对话请教锻造技艺，直接获赠入门锻造与矿石精炼图册。",
@@ -262,6 +265,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 11805, 11806, 11807 },
+    done_items = { 100101 },
     prereq_text = "初次抵达平康城裁缝铺靠近或与裁缝金氏交谈",
     steps_guide = {
       "前往平康城裁缝铺与金氏对话请教缝纫技艺，获赠九品防具图册。",
@@ -275,6 +279,7 @@ return {
     title = "【隐藏衔接】回访平康王钧开启《民以食为天》",
     kind = "hidden",
     is_hidden = true,
+    container_quest = true,
     min_chapter = 2,
     chapter_label = "第二章·武当新秀与资深弟子（拜师武当～再赴平康）",
     city = "平康城",
@@ -287,10 +292,21 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11314, num = 4, label = "谋生之道·回去和王氏一起等消息" },
+      { type = 4, id = 11314, num = 4, root_id = 11305, label = "谋生之道·回去和王氏一起等消息" },
     },
     cond_reqs = {},
-    done_quests = { 11332, 11334 },
+    done_quests = {
+      11334,
+      11335,
+      11336,
+      11337,
+      11338,
+      11339,
+      11340,
+      11343,
+      11344,
+    },
+    done_when_has_quest = { 11335, 11336, 11337, 11338, 11339, 11340, 11342, 11344 },
     prereq_text = "完成平康支线《谋生之道》[11305] 后再次拜访王钧",
     steps_guide = {
       "做完《谋生之道》后过一段时间回平康城找王钧叙旧，触发他对美食的兴趣并解锁后续两道菜肴委托。",
@@ -364,6 +380,7 @@ return {
     title = "【隐藏秘境】断天崖跳崖奇遇（拿心法《瑜伽经》）",
     kind = "hidden",
     is_hidden = true,
+    container_quest = true,
     min_chapter = 2,
     chapter_label = "第二章·武当新秀与资深弟子（拜师武当～再赴平康）",
     city = "断天崖",
@@ -376,6 +393,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 11623, 11624 },
+    done_items = { 13860 },
     prereq_text = "建议主角【身法≥25～30】且气血充足（跳崖前务必存档！身法不足会直接触发摔死结局）",
     steps_guide = {
       "前往断天崖尽头，存档后选择纵身跳崖。",
@@ -399,7 +417,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {
       { type = 11, id = 12814, num = 0, label = "未推进：《甘泉苦水》" },
@@ -408,6 +426,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 16069 },
+    done_items = { 10498 },
     prereq_text = "拜师武当后探索蔓阴林附近【无名岩洞】触发奇遇抓获",
     deadline_text = "【重要截止】必须在《甘泉苦水》[12815] 深入调查前，且在第五章《南疆之行》前往景陇[5865]前抓获！",
     unique_items_text = "获得全游戏唯一道具【异种金蝎】！交出后即消耗！",
@@ -439,7 +458,7 @@ return {
       { type = 11, id = 16069, num = 0, label = "未推进：《无名岩洞抓获【异种金蝎】（商葶苧/娜乌/元疆互斥核心！）》" },
     },
     prereq_reqs = {
-      { type = 4, id = 11613, num = 4, label = "毒蝎夺命·成功解毒" },
+      { type = 4, id = 11613, num = 4, root_id = 11606, label = "毒蝎夺命·成功解毒" },
     },
     cond_reqs = {},
     done_quests = { 16061, 17630, 17633 },
@@ -467,14 +486,17 @@ return {
       { name = "司马铃", city = "阎浮镇" },
     },
     main_gates = {},
-    cutoff_reqs = {},
+    cutoff_reqs = {
+      { type = 11, id = 11302, num = 0, label = "未推进：《同情心·在平康城内寻找小女孩》" },
+    },
     prereq_reqs = {
-      { type = 4, id = 11301, num = 4, label = "同情心·上当受骗" },
+      { type = 4, id = 11301, num = 4, root_id = 11297, label = "同情心·上当受骗" },
     },
     cond_reqs = {
       { type = 17, id = 11708, num = 1 },
     },
-    done_quests = { 18541, 18542 },
+    done_quests = { 18541, 18542, 18545 },
+    done_when_has_quest = { 18545 },
     prereq_text = "在平康城触发《同情心》[11297] 上当受骗环节后，招募【司马铃】入队同行",
     steps_guide = {
       "先在青木舫招募司马铃入队（完成《锦鲤抄》等提升好感入队）。",
@@ -499,7 +521,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5302, num = 4, label = "再赴平康·月下剑影" },
+      { type = 4, id = 5302, num = 4, root_id = 5275, label = "再赴平康·月下剑影" },
     },
     cutoff_reqs = {
       { type = 11, id = 5506, num = 0, label = "未推进：《峋谷风云·离开北山村，前往北边的峋谷关》" },
@@ -522,6 +544,7 @@ return {
     kind = "dialogue",
     is_hidden = true,
     min_chapter = 3,
+    max_chapter = 3,
     chapter_label = "第三章·精英弟子与北境风云（品剑大会～不风山～叛徒）",
     city = "名剑山庄",
     cities = { "名剑山庄" },
@@ -531,11 +554,13 @@ return {
     main_gates = {
       { type = 4, id = 5412, num = 4, label = "品剑大会·返回客房休息" },
     },
-    cutoff_reqs = {},
+    cutoff_reqs = {
+      { type = 11, id = 5454, num = 0, label = "未推进：《姑苏雨夜》" },
+    },
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 18962 },
-    prereq_text = "主线《品剑大会》[5368] 返回客房休息节点后",
+    prereq_text = "主线《品剑大会》[5368] 返回客房休息节点后、离开名剑山庄前",
     steps_guide = { "品剑大会期间在名剑山庄内走动触发隐藏见闻。" },
     rewards_text = "名剑山庄细节补完",
   },
@@ -546,7 +571,9 @@ return {
     title = "【隐藏航线】姑苏城船夫直航名剑山庄解锁",
     kind = "hidden",
     is_hidden = true,
+    container_quest = true,
     min_chapter = 3,
+    max_chapter = 3,
     chapter_label = "第三章·精英弟子与北境风云（品剑大会～不风山～叛徒）",
     city = "姑苏城",
     cities = { "姑苏城", "名剑山庄" },
@@ -561,7 +588,8 @@ return {
     cutoff_reqs = {},
     prereq_reqs = {},
     cond_reqs = {},
-    done_quests = { 11500, 11501, 11502 },
+    done_quests = { 11501, 11502 },
+    done_when_has_quest = { 5454 },
     prereq_text = "主线《品剑大会》[5368] 开启后与姑苏码头船夫对话",
     steps_guide = { "找姑苏城码头船夫交谈即可乘船往返名剑山庄。" },
     rewards_text = "解锁姑苏—名剑山庄水路往返",
@@ -646,7 +674,7 @@ return {
       { type = 11, id = 5508, num = 0, label = "未推进：《峋谷风云》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12563, num = 4, label = "反攻前奏·回到雷家村" },
+      { type = 4, id = 12563, num = 4, root_id = 12540, label = "反攻前奏·回到雷家村" },
     },
     cond_reqs = {},
     done_quests = { 18570, 18571 },
@@ -675,7 +703,7 @@ return {
       { name = "瑶姬", city = "玄火教" },
     },
     main_gates = {
-      { type = 4, id = 5655, num = 4, label = "围攻不风山" },
+      { type = 4, id = 5655, num = 4, root_id = 5600, label = "围攻不风山" },
     },
     cutoff_reqs = {
       { type = 11, id = 5690, num = 0, label = "未推进：《战后余波》" },
@@ -707,7 +735,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5681, num = 4, label = "战后余波" },
+      { type = 4, id = 5681, num = 4, root_id = 5680, label = "战后余波" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -735,7 +763,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5690, num = 4, label = "战后余波" },
+      { type = 4, id = 5690, num = 4, root_id = 5680, label = "战后余波" },
     },
     cutoff_reqs = {
       { type = 11, id = 5813, num = 0, label = "未推进：《天水祝寿·宴终人散》" },
@@ -768,7 +796,7 @@ return {
       { name = "清虚道长", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5739, num = 4, label = "叛徒·返回武当三清殿，向清虚复命" },
+      { type = 4, id = 5739, num = 4, root_id = 5749, label = "叛徒·返回武当三清殿，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -831,14 +859,14 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5741, num = 4, label = "叛徒·辗转之夜" },
+      { type = 4, id = 5741, num = 4, root_id = 5749, label = "叛徒·辗转之夜" },
     },
     cutoff_reqs = {
       { type = 11, id = 12576, num = 0, label = "未推进：《再遇无情》" },
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12563, num = 4, label = "反攻前奏·回到雷家村" },
+      { type = 4, id = 12563, num = 4, root_id = 12540, label = "反攻前奏·回到雷家村" },
     },
     cond_reqs = {},
     done_quests = { 18590, 18591 },
@@ -892,15 +920,17 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {},
-    cutoff_reqs = {},
+    cutoff_reqs = {
+      { type = 11, id = 12304, num = 0, label = "未推进：《韶华轻掷》" },
+    },
     prereq_reqs = {
-      { type = 4, id = 12303, num = 4, label = "韶华轻掷" },
+      { type = 4, id = 12303, num = 4, root_id = 12280, label = "韶华轻掷" },
     },
     cond_reqs = {
       { type = 17, id = 10309, num = 1 },
     },
-    done_quests = { 17530, 17531 },
-    prereq_text = "完成支线《韶华轻掷》[12280] 且招募【商葶苧】入队后",
+    done_quests = { 17530, 17531, 17532 },
+    prereq_text = "完成支线《韶华轻掷》[12280]（相应结局分支）且招募【商葶苧】入队后",
     steps_guide = {
       "带着【商葶苧】在队进入谭城，触发她对昔日往事的感慨小剧情。",
     },
@@ -925,10 +955,11 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 12673, num = 4, label = "丐帮大战·黑白无常伏诛" },
+      { type = 4, id = 12673, num = 4, root_id = 12660, label = "丐帮大战·黑白无常伏诛" },
     },
     cond_reqs = {},
     done_quests = { 12680, 12682, 12683 },
+    done_items = { 13313 },
     prereq_text = "完成丐帮伤魂鸟大线《丐帮大战》[12660] 诛灭黑白无常后",
     steps_guide = {
       "《丐帮大战》胜利后返回【丐帮】找李元兴对话叙旧并离开时触发隐藏授艺，获得棍法秘籍《睡梦罗汉棍》与武学感悟×2！",
@@ -951,14 +982,14 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5813, num = 4, label = "天水祝寿·宴终人散" },
+      { type = 4, id = 5813, num = 4, root_id = 5780, label = "天水祝寿·宴终人散" },
     },
     cutoff_reqs = {
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
       { type = 11, id = 12702, num = 0, label = "未推进：《伤魂何处？》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12693, num = 4, label = "出笼之鸟" },
+      { type = 4, id = 12693, num = 4, root_id = 12685, label = "出笼之鸟" },
     },
     cond_reqs = {},
     done_quests = { 18580, 18582 },
@@ -988,7 +1019,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 12704, num = 4, label = "伤魂何处？·荀杳杳的决定" },
+      { type = 4, id = 12704, num = 4, root_id = 12700, label = "伤魂何处？·荀杳杳的决定" },
     },
     cond_reqs = {},
     done_quests = { 12705, 12707 },
@@ -1014,7 +1045,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 5991, num = 0, label = "未推进：《英雄大会·前往山门，与师父清虚一起前往少林》" },
@@ -1046,7 +1077,7 @@ return {
       { name = "程钰", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5821, num = 4, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
+      { type = 4, id = 5821, num = 4, root_id = 5820, label = "百善未及一恶·带程钰返回武当，向清虚复命" },
     },
     cutoff_reqs = {
       { type = 11, id = 12817, num = 0, label = "未推进：《甘泉苦水》" },
@@ -1075,7 +1106,7 @@ return {
     chapter_label = "第四章·传功弟子与天水祝寿（晋升传功～百善未及一恶）",
     city = "武当派",
     cities = { "武当派", "天水城" },
-    location = "武当派 或 天水城（视《再探苦水》程万清处置分支而定）",
+    location = "武当派 或 天水城（视《再探苦水》分支或前期武当拜访程钰而定）",
     trigger_npc = "程钰",
     key_npcs = {
       { name = "程钰", city = "武当派" },
@@ -1085,12 +1116,24 @@ return {
       { type = 11, id = 5992, num = 0, label = "未推进：《英雄大会》" },
     },
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
-      { type = 4, id = 13250, num = 4, label = "再探苦水" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
-    done_quests = { 13296, 13298, 18616, 18622 },
-    prereq_text = "完成神鹰门大线《晦明朝夕》[13000] 与《再探苦水》[13250] 后",
+    any_trigger_reqs = {
+      {
+        { type = 4, id = 13250, num = 4, label = "再探苦水" },
+        { type = 11, id = 9207, num = 0, label = "未推进：《天水祝寿》" },
+      },
+      {
+        { type = 4, id = 18603, num = 4, root_id = 18600, label = "武当拜访程钰请教武学（后续拿《八卦游龙掌》前置！）" },
+      },
+      {
+        { type = 4, id = 18613, num = 4, root_id = 13250, label = "再探苦水" },
+      },
+    },
+    done_quests = { 13295, 13296, 13297, 13298, 18615, 18616, 18621, 18622 },
+    done_items = { 13402, 13309 },
+    prereq_text = "完成神鹰门大线《晦明朝夕》[13000] 与《再探苦水》[13250]（或前期已在武当拜访程钰请教）后",
     deadline_text = "【限时】第六章主线《英雄大会》[5990] 出发前往少林前截止！",
     steps_guide = {
       "完成《晦明朝夕》与《再探苦水》后，前往【武当派】（或天水城程家）面见程钰前辈。",
@@ -1119,10 +1162,11 @@ return {
       { type = 11, id = 20505, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
     done_quests = { 13310, 13311, 13313 },
+    done_items = { 13207, 13806 },
     prereq_text = "完成神鹰门大线终章《晦明朝夕》[13000] 后",
     deadline_text = "第七章《少林剑决》[20000] 正式开战前截止！",
     steps_guide = {
@@ -1148,7 +1192,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
     done_quests = { 13315, 13316 },
@@ -1165,6 +1209,7 @@ return {
     title = "【隐藏神兵】甘泉村庆功后持【玄阳龙骨】锻造奇遇",
     kind = "hidden",
     is_hidden = true,
+    container_quest = true,
     min_chapter = 4,
     chapter_label = "第四章·传功弟子与天水祝寿（晋升传功～百善未及一恶）",
     city = "甘泉村",
@@ -1180,7 +1225,7 @@ return {
     cond_reqs = {
       { type = 1, id = 10459, num = 1 },
     },
-    done_quests = { 30205, 17608 },
+    done_quests = { 17605, 17606, 17607, 17608, 30205 },
     prereq_text = "完成《甘泉村庆功》[13280] 并获得唯一材料【玄阳龙骨】后",
     unique_items_text = "消耗稀世材料【玄阳龙骨】，切勿丢弃或出售！",
     steps_guide = {
@@ -1195,6 +1240,7 @@ return {
     title = "【隐藏交易】天水城胡商安东尼后续宝石奇货兑换",
     kind = "hidden",
     is_hidden = true,
+    container_quest = true,
     min_chapter = 4,
     chapter_label = "第四章·传功弟子与天水祝寿（晋升传功～百善未及一恶）",
     city = "天水城",
@@ -1210,7 +1256,7 @@ return {
       { type = 4, id = 18500, num = 4, label = "西域胡商" },
     },
     cond_reqs = {},
-    done_quests = { 18523 },
+    done_quests = { 18513, 18514, 18517, 18518, 18520, 18521, 18523, 18524 },
     prereq_text = "完成支线《西域胡商》[18500] 后继续与胡商安东尼交易对话",
     steps_guide = {
       "在天水城多次与胡商安东尼交谈置换货物，可累计换得大量极品锻造宝石【田黄石】与【祖母绿】！",
@@ -1239,7 +1285,7 @@ return {
       { type = 11, id = 16602, num = 0, label = "未推进：《千机万发·孤山试炮》" },
     },
     prereq_reqs = {
-      { type = 4, id = 16111, num = 4, label = "千机万发·进入霹雳门参加宴会" },
+      { type = 4, id = 16111, num = 4, root_id = 16105, label = "千机万发·进入霹雳门参加宴会" },
     },
     cond_reqs = {},
     done_quests = { 16248, 16253 },
@@ -1271,7 +1317,7 @@ return {
       { type = 11, id = 16602, num = 0, label = "未推进：《千机万发·孤山试炮》" },
     },
     prereq_reqs = {
-      { type = 4, id = 16111, num = 4, label = "千机万发·进入霹雳门参加宴会" },
+      { type = 4, id = 16111, num = 4, root_id = 16105, label = "千机万发·进入霹雳门参加宴会" },
     },
     cond_reqs = {},
     done_quests = { 18307, 18301 },
@@ -1300,7 +1346,7 @@ return {
       { name = "商葶苧 / 清霄道长", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5825, num = 4, label = "百善未及一恶" },
+      { type = 4, id = 5825, num = 4, root_id = 5820, label = "百善未及一恶" },
     },
     cutoff_reqs = {
       { type = 11, id = 22152, num = 0, label = "未推进：《无瘢刀》" },
@@ -1334,7 +1380,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 5858, num = 4, label = "晋升执法弟子" },
+      { type = 4, id = 5858, num = 4, root_id = 5850, label = "晋升执法弟子" },
     },
     cutoff_reqs = {
       { type = 11, id = 5865, num = 0, label = "未推进：《南疆之行·前往西边的景陇城，与欧阳庄主会合》" },
@@ -1403,12 +1449,13 @@ return {
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
     },
     prereq_reqs = {
-      { type = 4, id = 11859, num = 4, label = "白帝剑器" },
+      { type = 4, id = 11859, num = 4, root_id = 11855, label = "白帝剑器" },
     },
     cond_reqs = {
       { type = 17, id = 10268, num = 1 },
     },
     done_quests = { 17000, 17001 },
+    done_items = { 13871 },
     prereq_text = "完成上官虹个人终章《白帝剑器》[11855] 且携带【上官虹】在队",
     deadline_text = "【高危截止！】必须在南疆主线《龙蛇不辨》[7005]->[7020] 推进前完成！深入南疆主线后永久失效！",
     steps_guide = {
@@ -1470,7 +1517,7 @@ return {
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
     },
     prereq_reqs = {
-      { type = 4, id = 17048, num = 4, label = "行凶者" },
+      { type = 4, id = 17048, num = 4, root_id = 17030, label = "行凶者" },
     },
     cond_reqs = {
       { type = 17, id = 19714, num = 1 },
@@ -1497,7 +1544,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 7100, num = 4, label = "龙蛇不辨" },
+      { type = 4, id = 7100, num = 4, root_id = 7005, label = "龙蛇不辨" },
     },
     cutoff_reqs = {
       { type = 11, id = 7220, num = 0, label = "未推进：《无角之龙·五神殿商议》" },
@@ -1528,7 +1575,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 7142, num = 4, label = "无角之龙" },
+      { type = 4, id = 7142, num = 4, root_id = 7140, label = "无角之龙" },
     },
     cutoff_reqs = {
       { type = 11, id = 7174, num = 0, label = "未推进：《无角之龙》" },
@@ -1629,6 +1676,7 @@ return {
       { type = 1, id = 10486, num = 1 },
     },
     done_quests = { 17415 },
+    done_items = { 13877 },
     prereq_text = "收集齐剧情所得《惔神秘鉴·残》后返回武当派",
     steps_guide = {
       "身怀《惔神秘鉴·残》进入【武当派】触发高人/典籍参悟隐藏剧情，将其补全为顶级心法《惔神秘鉴》！",
@@ -1651,7 +1699,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 8875, num = 4, label = "决战长生殿·前往山门" },
+      { type = 4, id = 8875, num = 4, root_id = 8830, label = "决战长生殿·前往山门" },
     },
     cutoff_reqs = {
       { type = 11, id = 5991, num = 0, label = "未推进：《英雄大会·前往山门，与师父清虚一起前往少林》" },
@@ -1682,7 +1730,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 8875, num = 4, label = "决战长生殿·前往山门" },
+      { type = 4, id = 8875, num = 4, root_id = 8830, label = "决战长生殿·前往山门" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1714,7 +1762,7 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 8875, num = 4, label = "决战长生殿·前往山门" },
+      { type = 4, id = 8875, num = 4, root_id = 8830, label = "决战长生殿·前往山门" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1745,7 +1793,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 18935, num = 4, label = "冰潭雪莲" },
+      { type = 4, id = 18935, num = 4, root_id = 18930, label = "冰潭雪莲" },
     },
     cond_reqs = {},
     done_quests = { 18941 },
@@ -1808,11 +1856,12 @@ return {
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
     },
     prereq_reqs = {
-      { type = 4, id = 28020, num = 4, label = "东海明珠·赴约" },
-      { type = 4, id = 11859, num = 4, label = "白帝剑器" },
+      { type = 4, id = 28020, num = 4, root_id = 28000, label = "东海明珠·赴约" },
+      { type = 4, id = 11859, num = 4, root_id = 11855, label = "白帝剑器" },
     },
     cond_reqs = {},
     done_quests = { 28055, 28056 },
+    done_items = { 10437 },
     prereq_text = "开启DLC《东海明珠》赴约[28020]且已完成上官虹《白帝剑器》[11855]",
     deadline_text = "【严苛限时！】必须在深入南疆主线《南疆之行》[5887] /《龙蛇不辨》[7020] 之前回青木舫触发！",
     steps_guide = {
@@ -1906,7 +1955,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     done_quests = { 32662 },
@@ -1935,10 +1984,11 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     done_quests = { 28797 },
+    done_all_items = { 10425, 10426 },
     prereq_text = "《东海明珠》解锁东海行船后",
     steps_guide = {
       "【暮霞岛】[28790]：配合《暮霞双锦》探索岛上剑冢机关，拔出名剑【丹霞】与【青岚】。",
@@ -1964,10 +2014,11 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28038, num = 4, label = "东海明珠·出海" },
+      { type = 4, id = 28038, num = 4, root_id = 28000, label = "东海明珠·出海" },
     },
     cond_reqs = {},
     done_quests = { 32804 },
+    done_items = { 13906 },
     prereq_text = "在霹雳岛开启《天柱之卷》[32730] 后，逐一修复全部8件蓬莱遗珍（芭蕉扇/莲花裳/紫金铃/玉净瓶/幌金绳/七星剑/落宝金钱/金刚琢）",
     steps_guide = {
       "先登【霹雳岛】触发[32730]取得《天柱之卷》、锻造简札×2、制衣简札×2。",
@@ -1977,8 +2028,8 @@ return {
   },
   {
     id = "H_32001_MOWEN",
-    quest_id = 32000,
-    sort_order = 32000,
+    quest_id = 32001,
+    sort_order = 32001,
     title = "【无名岛严苛限时！】带莫问登岛切磋剑法（围攻不风山前截止！）",
     kind = "dialogue",
     is_hidden = true,
@@ -1994,7 +2045,7 @@ return {
       { name = "莫问", city = "无名岛" },
     },
     main_gates = {
-      { type = 4, id = 5221, num = 4, label = "拜师武当·向道妙师叔问好" },
+      { type = 4, id = 5221, num = 4, root_id = 5213, label = "拜师武当·向道妙师叔问好" },
     },
     cutoff_reqs = {
       { type = 11, id = 5602, num = 0, label = "未推进：《围攻不风山》" },
@@ -2014,8 +2065,8 @@ return {
   },
   {
     id = "H_32013_YAOJI",
-    quest_id = 32000,
-    sort_order = 32000,
+    quest_id = 32013,
+    sort_order = 32013,
     title = "【无名岛极窄限时！】品剑大会后带瑶姬登无名岛（峋谷风云前截止！）",
     kind = "dialogue",
     is_hidden = true,
@@ -2050,8 +2101,8 @@ return {
   },
   {
     id = "H_32017_OUYANG",
-    quest_id = 32000,
-    sort_order = 32000,
+    quest_id = 32017,
+    sort_order = 32017,
     title = "【无名岛严苛限时！】带欧阳雪早期登无名岛（战后余波前截止！）",
     kind = "dialogue",
     is_hidden = true,
@@ -2086,11 +2137,12 @@ return {
   },
   {
     id = "H_32000_ALL",
-    quest_id = 32000,
-    sort_order = 32000,
+    quest_id = 0,
+    sort_order = 90068,
     title = "【无名岛全收集总表】全队友组合登岛隐藏事件与药材回礼",
     kind = "hidden",
     is_hidden = true,
+    is_memo = true,
     min_chapter = 3,
     chapter_label = "第三章·精英弟子与北境风云（品剑大会～不风山～叛徒）",
     dlc = "bihai",
@@ -2102,10 +2154,10 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28480, num = 4, label = "灵龟岛·返回灵龟岛外围" },
+      { type = 4, id = 28480, num = 4, root_id = 28400, label = "灵龟岛·返回灵龟岛外围" },
     },
     cond_reqs = {},
-    done_quests = { 32051 },
+    done_all_quests = { 32007, 32031, 32042, 32047, 32051 },
     prereq_text = "完成《无名之岛》[28480] 解锁家园后，按下方组合编队登岛",
     steps_guide = {
       "①【莫问+李元兴+冷无情】：围攻不风山后、抵达霹雳门[16107]后、第七章少林剑决前限时触发[32007]！",
@@ -2135,10 +2187,13 @@ return {
     main_gates = {},
     cutoff_reqs = {
       { type = 11, id = 30615, num = 0, label = "未推进：《绮罗筵》" },
+      { type = 11, id = 30635, num = 0, label = "未推进：《绮罗筵》" },
+      { type = 11, id = 30645, num = 0, label = "未推进：《绮罗筵》" },
+      { type = 11, id = 30652, num = 0, label = "未推进：《绮罗筵》" },
       { type = 11, id = 5858, num = 0, label = "未推进：《晋升执法弟子》" },
     },
     prereq_reqs = {
-      { type = 4, id = 30347, num = 4, label = "绮罗筵" },
+      { type = 4, id = 30347, num = 4, root_id = 30150, label = "绮罗筵" },
     },
     cond_reqs = {},
     done_quests = { 30381, 30383 },
@@ -2205,6 +2260,7 @@ return {
     },
     cond_reqs = {},
     done_quests = { 31256, 31258 },
+    done_items = { 10146 },
     prereq_text = "进入【和璞山庄】后依次完成慕智、慕仁、慕信（需先打赢慕勇[31130]）各两轮问答，最后找慕艾终试",
     steps_guide = {
       "①【慕智·史记】[31160] 初轮：项羽 → 张良 → 周幽王 ｜ 二轮：平原君 → 伍子胥 → 周厉王（获《史记》）。",
@@ -2240,6 +2296,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 20008, 20011 },
+    done_all_items = { 10455, 10456 },
     prereq_text = "第七章开篇主线《少林剑决》发现“元启失踪”[20003]后",
     deadline_text = "【生死级严苛限时！】必须在推进《劝阻肖寒光》[20032]、《肖寒光拜庄》[20059] 或《少林剑决》正式上少林[20501]之前，先去武当弟子房搜出这两件遗物！",
     mutex_text = "若未拾取【断剑】与【剑术笔记】，后续《回天剑宗》[20100] 无法彻底点醒元启，导致元启走火入魔悲剧收场！",
@@ -2270,7 +2327,7 @@ return {
       { type = 11, id = 20501, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 20341, num = 4, label = "玄火神丹·神丹解方" },
+      { type = 4, id = 20341, num = 4, root_id = 20330, label = "玄火神丹·神丹解方" },
       { type = 4, id = 17559, num = 4, label = "云相太极" },
     },
     cond_reqs = {},
@@ -2306,8 +2363,8 @@ return {
       { type = 11, id = 20501, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 20359, num = 4, label = "事件#20359" },
-      { type = 4, id = 20073, num = 4, label = "肖寒光拜庄" },
+      { type = 4, id = 20359, num = 4, root_id = 20358, label = "事件#20359" },
+      { type = 4, id = 20073, num = 4, root_id = 20050, label = "肖寒光拜庄" },
     },
     cond_reqs = {},
     done_quests = { 20364 },
@@ -2338,8 +2395,8 @@ return {
       { type = 11, id = 20501, num = 0, label = "未推进：《少林剑决》" },
     },
     prereq_reqs = {
-      { type = 4, id = 21006, num = 4, label = "剑决之前·找寻圆难" },
-      { type = 4, id = 11881, num = 4, label = "砥砺精进·禅师授艺" },
+      { type = 4, id = 21006, num = 4, root_id = 21000, label = "剑决之前·找寻圆难" },
+      { type = 4, id = 11881, num = 4, root_id = 11875, label = "砥砺精进·禅师授艺" },
     },
     cond_reqs = {
       { type = 17, id = 10131, num = 1 },
@@ -2401,7 +2458,7 @@ return {
       { name = "江小彤", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 24003, num = 4, label = "武当之事" },
+      { type = 4, id = 24003, num = 4, root_id = 24000, label = "武当之事" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -2431,13 +2488,14 @@ return {
       { name = "橘猫 / 周婶", city = "洛村" },
     },
     main_gates = {
-      { type = 4, id = 5151, num = 4, label = "洛村寻人·前往梧桐村东边的洛村，寻找小彤" },
+      { type = 4, id = 5151, num = 4, root_id = 5150, label = "洛村寻人·前往梧桐村东边的洛村，寻找小彤" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
     cond_reqs = {},
-    done_quests = { 6150 },
-    prereq_text = "抵达洛村及后续探索程家村时随时可触发（原生无任务提示，完成后按 F8 标记已阅）",
+    done_quests = { 11126, 6150 },
+    done_items = { 10058 },
+    prereq_text = "抵达洛村及后续探索程家村时随时可触发",
     unique_items_text = "程家村周婶选择“想听”支付2000文可获唯一图鉴杂物【家传翡翠】（若选“囊中羞涩”则只给普通没用的饰品）！",
     steps_guide = {
       "①【洛村】：进入洛村客栈上二楼与橘猫互动逗猫，直接解锁隐藏成就【大橘为重】。",
@@ -2499,12 +2557,13 @@ return {
     cutoff_reqs = {},
     prereq_reqs = {},
     cond_reqs = {},
-    done_quests = { 6150 },
+    done_quests = { 11127, 11129, 11135, 11136, 6150 },
+    done_items = { 8008, 10057 },
     prereq_text = "初次进入津鲤村（注意：北山村的磨损古钱、名剑山庄的完整古钱均非本村任务所需）",
     unique_items_text = "全档唯一任务道具【精美的古钱】（位于津鲤村小蝶身后右上方草棚宝箱内）。",
     mutex_text = "【津鲤村古钱二选一互斥】：\n• 进村先只接【小蝶】或【司马相】其中一人对话再开草棚箱！\n• 交给【小蝶】（推荐）：获饰品【纹龙佩】+【武学心得】；\n• 交给【司马相】：获换钱杂物【陶瓷塑像】。",
     steps_guide = {
-      "进入津鲤村后先找【小蝶】（或司马相）对话，随后开启小蝶身后右上草棚宝箱取得【精美的古钱】交付，阅毕可按 F8 标记已阅。",
+      "进入津鲤村后先找【小蝶】（或司马相）对话，随后开启小蝶身后右上草棚宝箱取得【精美的古钱】交付。",
     },
     rewards_text = "二选一：【纹龙佩】+武学心得（交小蝶） 或 【陶瓷塑像】（交司马相）",
   },
@@ -2534,6 +2593,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 5454 },
+    done_items = { 13507 },
     prereq_text = "主线《品剑大会》[5368] 次日比试获胜后、进入泰阿堂议事前",
     deadline_text = "【严苛限时！】必须在进入泰阿堂推进主线（转入《姑苏雨夜》[5454]）前拾取并交还冷鹰！此外名剑山庄每次昼夜变天（黄昏/夜晚）客房右侧假山均有阶段限定宝箱！",
     unique_items_text = "拾取唯一信物【冷月的玉佩】，当场交还冷鹰直接换取暗器绝学！",
@@ -2560,10 +2620,13 @@ return {
       { name = "顾思归 / 龙鼎天", city = "北山村" },
     },
     main_gates = {},
-    cutoff_reqs = {},
+    cutoff_reqs = {
+      { type = 11, id = 16120, num = 0, label = "未推进：《门内生变》" },
+    },
     prereq_reqs = {},
     cond_reqs = {},
-    done_quests = { 6150 },
+    done_quests = { 16089, 6150 },
+    done_all_items = { 8074, 13353 },
     prereq_text = "蔓阴林获救结识顾思归后；首次前往阎浮镇见龙鼎天前",
     steps_guide = {
       "①【北山村·顾思归】：蔓阴林剧情获救后前往北山村找顾思归，在学琴对话中务必选择【学习】，获得名曲奇珍【白鹤归】。",
@@ -2593,6 +2656,7 @@ return {
     prereq_reqs = {},
     cond_reqs = {},
     done_quests = { 32518, 32519 },
+    done_items = { 12502 },
     prereq_text = "抵达东海仙人渡与香料商人剧情交易",
     unique_items_text = "获赠【龙涎香囊】×1，务必保留1只用于雾岛李清浊修复蓬莱遗珍男装【凤凰衫】（若送人或错过，只能在暗市花30,000高价补买）！",
     steps_guide = {
@@ -2625,6 +2689,7 @@ return {
     },
     cond_reqs = {},
     done_quests = { 5980 },
+    done_all_items = { 10491, 10431 },
     prereq_text = "DLC《武家旧事》推进《流转》至《绮罗筵》期间",
     unique_items_text = "①【五宝花蜜酒】优先留给蓬莱遗珍【无底葫芦】修复；②【暗雷惊雷】武器包开启前务必存档！",
     mutex_text = "【暗雷惊雷开包二选一互斥】：\n• 先把【司马铃】编入当前队伍再从背包打开【暗雷惊雷】：合成为司马铃专属神兵【惊雷双刀】；\n• 司马铃不在队时打开：拆分为两把单刀【惊雷】与【暗雷】（建议开包前存档可点亮双图鉴）！",
@@ -2655,14 +2720,15 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 28480, num = 4, label = "灵龟岛·返回灵龟岛外围" },
+      { type = 4, id = 28480, num = 4, root_id = 28400, label = "灵龟岛·返回灵龟岛外围" },
     },
     cond_reqs = {},
     done_quests = { 24020 },
+    done_items = { 10145 },
     prereq_text = "解锁无名岛家园且招募【涤罪僧】入队同行后",
     unique_items_text = "二十件红色奇珍图鉴之一【楞伽经】确定获取途径！",
     steps_guide = {
-      "招募【涤罪僧】入队后，编入队伍前往东海【无名岛】屋外走动，触发涤罪僧海岛诵经剧情，直接获得红色奇珍典籍【楞伽经】（阅毕可按 F8 标记已阅）。",
+      "招募【涤罪僧】入队后，编入队伍前往东海【无名岛】屋外走动，触发涤罪僧海岛诵经剧情，直接获得红色奇珍典籍【楞伽经】。",
     },
     rewards_text = "二十红奇珍之一【楞伽经】",
   },
@@ -2691,6 +2757,7 @@ return {
       { type = 1, id = 10393, num = 1 },
     },
     done_quests = { 24020 },
+    done_all_items = { 10200, 10128 },
     prereq_text = "第七章《烟尘回响》阎浮镇追寻小彤及《天佛窟》六派共议后",
     deadline_text = "【一次性地图警告！】阎浮镇外追小彤进入单行树林时，【必须先开左侧宝箱拿红花“别角晚水”再往右走触发战斗】，一旦离开树林永久不能折返！",
     unique_items_text = "①红花【别角晚水】（修紫竹篮三名花之一）+ 连战娜乌拿【鸳鸯转香壶】；②六派共议后带江宅拾取的真品【小彤的木剑】去阎浮镇东北小屋归还小彤！",

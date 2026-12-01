@@ -22,7 +22,7 @@ return {
       { name = "李村长", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5039, num = 4, label = "初入梧桐村" },
+      { type = 4, id = 5039, num = 4, root_id = 5020, label = "初入梧桐村" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -55,7 +55,7 @@ return {
       { name = "铁匠-大槌", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5039, num = 4, label = "初入梧桐村" },
+      { type = 4, id = 5039, num = 4, root_id = 5020, label = "初入梧桐村" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -90,7 +90,7 @@ return {
       { name = "裁缝-薛氏", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5039, num = 4, label = "初入梧桐村" },
+      { type = 4, id = 5039, num = 4, root_id = 5020, label = "初入梧桐村" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -124,7 +124,7 @@ return {
       { name = "郎中-孙老", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5039, num = 4, label = "初入梧桐村" },
+      { type = 4, id = 5039, num = 4, root_id = 5020, label = "初入梧桐村" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -156,7 +156,7 @@ return {
       { name = "铁匠-大槌", city = "梧桐村" },
     },
     main_gates = {
-      { type = 4, id = 5059, num = 4, label = "解毒之物 - 药材·把半边莲交给孙郎中" },
+      { type = 4, id = 5059, num = 4, root_id = 5053, label = "解毒之物 - 药材·把半边莲交给孙郎中" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -552,7 +552,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11132, num = 4, label = "草寇为祸·前往断天崖击杀草寇，然后回复杨开" },
+      { type = 4, id = 11132, num = 4, root_id = 11131, label = "草寇为祸·前往断天崖击杀草寇，然后回复杨开" },
     },
     cond_reqs = {
       { type = 1, id = 10516, num = 10 },

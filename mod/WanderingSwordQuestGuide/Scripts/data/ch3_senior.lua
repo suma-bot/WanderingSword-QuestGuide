@@ -23,7 +23,7 @@ return {
       { name = "王家护院", city = "平康城" },
     },
     main_gates = {
-      { type = 4, id = 5320, num = 4, label = "晋升精英弟子" },
+      { type = 4, id = 5320, num = 4, root_id = 5304, label = "晋升精英弟子" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -414,7 +414,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12118, num = 4, label = "四大武家·前往天水城" },
+      { type = 4, id = 12118, num = 4, root_id = 12110, label = "四大武家·前往天水城" },
     },
     cond_reqs = {
       { type = 17, id = 17012, num = 1 },
@@ -446,7 +446,7 @@ return {
       { name = "丘掌柜", city = "姑苏城" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5863, num = 0, label = "未推进：《南疆之行·前往名剑山庄》" },
@@ -480,8 +480,8 @@ return {
     },
     cutoff_reqs = {
       { type = 11, id = 5887, num = 0, label = "未推进：《南疆之行》" },
-      { type = 11, id = 12693, num = 0, label = "未推进：《出笼之鸟》" },
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
+      { type = 11, id = 12693, num = 0, label = "未推进：《出笼之鸟》" },
     },
     prereq_reqs = {},
     cond_reqs = {},
@@ -517,7 +517,7 @@ return {
       { type = 11, id = 12661, num = 0, label = "未推进：《丐帮大战》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12606, num = 4, label = "伤魂调·序曲" },
+      { type = 4, id = 12606, num = 4, root_id = 12605, label = "伤魂调·序曲" },
     },
     cond_reqs = {},
     prereq_text = "触发《伤魂调·序曲》[12605] 后",
@@ -551,7 +551,7 @@ return {
       { type = 11, id = 12661, num = 0, label = "未推进：《丐帮大战》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12606, num = 4, label = "伤魂调·序曲" },
+      { type = 4, id = 12606, num = 4, root_id = 12605, label = "伤魂调·序曲" },
     },
     cond_reqs = {},
     prereq_text = "触发《伤魂调·序曲》[12605] 后",
@@ -585,7 +585,7 @@ return {
       { type = 11, id = 12661, num = 0, label = "未推进：《丐帮大战》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12606, num = 4, label = "伤魂调·序曲" },
+      { type = 4, id = 12606, num = 4, root_id = 12605, label = "伤魂调·序曲" },
     },
     cond_reqs = {},
     prereq_text = "触发《伤魂调·序曲》[12605] 后",
@@ -718,7 +718,7 @@ return {
       { type = 11, id = 12583, num = 0, label = "未推进：《再遇无情·诛杀覆海蛟》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12563, num = 4, label = "反攻前奏·回到雷家村" },
+      { type = 4, id = 12563, num = 4, root_id = 12540, label = "反攻前奏·回到雷家村" },
     },
     cond_reqs = {},
     prereq_text = "完成《反攻前奏》[12540]",
@@ -778,7 +778,7 @@ return {
       { name = "李元兴", city = "谭城" },
     },
     main_gates = {
-      { type = 4, id = 5681, num = 4, label = "战后余波" },
+      { type = 4, id = 5681, num = 4, root_id = 5680, label = "战后余波" },
     },
     cutoff_reqs = {
       { type = 11, id = 5887, num = 0, label = "未推进：《南疆之行》" },
@@ -814,12 +814,12 @@ return {
     },
     main_gates = {},
     cutoff_reqs = {
-      { type = 11, id = 12621, num = 0, label = "未推进：《事件#12621》" },
       { type = 11, id = 5887, num = 0, label = "未推进：《南疆之行》" },
       { type = 11, id = 7020, num = 0, label = "未推进：《龙蛇不辨》" },
+      { type = 11, id = 12621, num = 0, label = "未推进：《事件#12621》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12615, num = 4, label = "伤魂调·序曲·与李元兴对话" },
+      { type = 4, id = 12615, num = 4, root_id = 12605, label = "伤魂调·序曲·与李元兴对话" },
     },
     cond_reqs = {},
     prereq_text = "推进《伤魂调·序曲》[12605] 与李元兴对话后",
@@ -944,7 +944,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 11065, num = 4, label = "北望·孩童的期盼" },
+      { type = 4, id = 11065, num = 4, root_id = 11064, label = "北望·孩童的期盼" },
     },
     cond_reqs = {},
     prereq_text = "已完成第一章梧桐村支线《北望》[11064] 后抵达峋谷关",
@@ -1004,7 +1004,7 @@ return {
       { name = "朴世仁", city = "峋谷关" },
     },
     main_gates = {
-      { type = 4, id = 5535, num = 4, label = "峋谷风云" },
+      { type = 4, id = 5535, num = 4, root_id = 5500, label = "峋谷风云" },
     },
     cutoff_reqs = {
       { type = 11, id = 6008, num = 0, label = "未推进：《英雄大会》" },
@@ -1097,7 +1097,7 @@ return {
       { name = "由归交", city = "峋谷关" },
     },
     main_gates = {
-      { type = 4, id = 5536, num = 4, label = "峋谷风云·离开将军府" },
+      { type = 4, id = 5536, num = 4, root_id = 5500, label = "峋谷风云·离开将军府" },
     },
     cutoff_reqs = {},
     prereq_reqs = {},
@@ -1131,7 +1131,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12118, num = 4, label = "四大武家·前往天水城" },
+      { type = 4, id = 12118, num = 4, root_id = 12110, label = "四大武家·前往天水城" },
     },
     cond_reqs = {},
     prereq_text = "完成吕仙儿《四大武家》前往天水城[12118]后",
@@ -1158,7 +1158,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1189,7 +1189,7 @@ return {
       { name = "元风", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1222,7 +1222,7 @@ return {
       { name = "圆觉", city = "少林寺" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1255,7 +1255,7 @@ return {
       { name = "莫弃", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1287,7 +1287,7 @@ return {
       { name = "道微", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1321,7 +1321,7 @@ return {
       { name = "道微", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {
       { type = 11, id = 5748, num = 0, label = "未推进：《晋升传功弟子》" },
@@ -1380,11 +1380,11 @@ return {
       { name = "道妙", city = "武当派" },
     },
     main_gates = {
-      { type = 4, id = 5740, num = 4, label = "叛徒·返回弟子房休息一晚" },
+      { type = 4, id = 5740, num = 4, root_id = 5749, label = "叛徒·返回弟子房休息一晚" },
     },
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 13803, num = 4, label = "炼丹术·外丹一途" },
+      { type = 4, id = 13803, num = 4, root_id = 13802, label = "炼丹术·外丹一途" },
     },
     cond_reqs = {},
     prereq_text = "完成主线《叛徒》[5749] 且已完成《炼丹术》[13802]",
@@ -1537,7 +1537,7 @@ return {
     main_gates = {},
     cutoff_reqs = {},
     prereq_reqs = {
-      { type = 4, id = 13208, num = 4, label = "事件#13208" },
+      { type = 4, id = 13208, num = 4, root_id = 13207, label = "事件#13208" },
     },
     cond_reqs = {},
     prereq_text = "抵达天水城与胡商安东尼初次寒暄[13207]后接取",

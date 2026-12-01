@@ -57,7 +57,7 @@ return {
     },
     prereq_reqs = {
       { type = 4, id = 11060, num = 4, label = "枯藤老树昏鸦" },
-      { type = 4, id = 11062, num = 4, label = "枯藤老树昏鸦·断肠天涯" },
+      { type = 4, id = 11062, num = 4, root_id = 11060, label = "枯藤老树昏鸦·断肠天涯" },
     },
     cond_reqs = {},
     prereq_text = "曾在第一章梧桐村完成孙郎中支线《枯藤老树昏鸦》[11060]",
@@ -179,9 +179,9 @@ return {
       { type = 11, id = 13079, num = 0, label = "未推进：《晦明朝夕》" },
     },
     prereq_reqs = {
-      { type = 4, id = 12829, num = 4, label = "甘泉苦水" },
       { type = 4, id = 12808, num = 4, label = "事件#12808" },
-      { type = 4, id = 12901, num = 4, label = "穷山据点" },
+      { type = 4, id = 12829, num = 4, root_id = 12815, label = "甘泉苦水" },
+      { type = 4, id = 12901, num = 4, root_id = 12880, label = "穷山据点" },
     },
     cond_reqs = {
       { type = 17, id = 8001, num = 1 },
@@ -219,7 +219,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
     prereq_text = "完成《晦明朝夕》/《再探苦水》平定匪患后",
@@ -248,7 +248,7 @@ return {
       { type = 11, id = 6261, num = 0, label = "未推进：《晋升真武殿首座》" },
     },
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
     prereq_text = "完成《晦明朝夕》[13000]",
@@ -275,13 +275,13 @@ return {
     trigger_npc = "",
     key_npcs = {},
     main_gates = {
-      { type = 4, id = 6008, num = 4, label = "英雄大会" },
+      { type = 4, id = 6008, num = 4, root_id = 5990, label = "英雄大会" },
     },
     cutoff_reqs = {
       { type = 11, id = 6064, num = 0, label = "未推进：《武林浩劫·真相》" },
     },
     prereq_reqs = {
-      { type = 4, id = 13080, num = 4, label = "晦明朝夕" },
+      { type = 4, id = 13080, num = 4, root_id = 13000, label = "晦明朝夕" },
     },
     cond_reqs = {},
     prereq_text = "完成《晦明朝夕》[13000]（在《英雄大会》前后各有对应触发点）",
