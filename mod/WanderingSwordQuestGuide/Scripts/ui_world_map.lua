@@ -1,7 +1,7 @@
 -- World Map (BPMV_JHNeoUIWorldMap3_C / BPMV_JHNeoUIWorldMap_NODLC_C) Native-Styled City & NPC Overlay:
 -- 1. Injects ModMapMarkerLayer onto CT_Map (1920x1080) using native wuxia frame textures (below city diamonds)
 -- 2. Injects ModMapInspector onto CT_UI using clean renwu00_renwudikuang ink frame & zero-clip Overlay buttons
--- 3. Full 2D D-Pad navigation (Left/Right/Up/Down across 4x3 city grid, LB/RB page flip, RS panel collapse),
+-- 3. Full 2D D-Pad navigation (Left/Right/Up/Down across 4x3 city grid, D-Pad detail scroll, RS panel collapse),
 --    leaving Y strictly free for WanderingSword-GamepadMod teleport popup and View freeing direct map close.
 
 local Utils = require("utils")
@@ -521,32 +521,7 @@ local function buildWorldMapUI(view)
       W.cardBorder = cardWrap
       W.cardVBox = cardVBox
 
-      -- Tracked Quest Header Strip (renwu05_miaoshuwenzidi dark ribbon, full 380px width)
-      local trkOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
-      local trkBg = Utils.constructWidget(view, "/Script/UMG.Image")
-      local trackedTxt = Utils.createRichText(view, "RichTextStyle-12", 358.0, true, 358.0, 0)
-      if trkOverlay and trkBg and trackedTxt then
-        local texBar = Utils.findAsset(TEX_STEP_BG)
-        pcall(function()
-          if texBar then trkBg:SetBrushFromTexture(texBar, false) end
-          trkBg:SetColorAndOpacity({ R = 1.0, G = 1.0, B = 1.0, A = 0.92 })
-          trkBg:SetVisibility(Utils.VIS_HIT_INVISIBLE)
-        end)
-        local sb1 = trkOverlay:AddChildToOverlay(trkBg)
-        if sb1 and sb1:IsValid() then pcall(function() sb1:SetHorizontalAlignment(0); sb1:SetVerticalAlignment(0) end) end
-        local sb2 = trkOverlay:AddChildToOverlay(trackedTxt)
-        if sb2 and sb2:IsValid() then
-          pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(2); sb2:SetPadding({ Left = 10, Top = 6, Right = 10, Bottom = 6 }) end)
-        end
-        local st = cardVBox:AddChildToVerticalBox(trkOverlay)
-        if st and st:IsValid() then
-          pcall(function() st:SetHorizontalAlignment(0); st:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 8 }) end)
-        end
-        W.trackedBox = trkOverlay
-        W.trackedTxt = trackedTxt
-      end
-
-      -- City Directory Header + Pagination (44x28 overlay buttons fit both "＜/＞" and gamepad "LB＜/＞RB" crisply)
+      -- 1) City Directory Header + Pagination (44x28 overlay buttons; LB/RB removed to preserve native map controls)
       local dirHeaderHBox = Utils.constructWidget(view, "/Script/UMG.HorizontalBox")
       local dirTitleTxt = Utils.createRichText(view, "RichTextStyle-14", 0, true)
       local wPrev = makeOverlayBtn(view, "＜", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 44, 28, 2, 2, 2, 0)
@@ -574,7 +549,7 @@ local function buildWorldMapUI(view)
         W.btnCityNext, W.txtCityNext = wNext.btn, wNext.txt
       end
 
-      -- Aligned 4x3 Grid of Native Station City Plates (122x34 each -> 122*3 + 7*2 = 380px; fits "名剑山庄(12)" with room!)
+      -- Aligned Fixed-Height 4x3 Grid of Native Station City Plates (122x34 each -> unused slots stay VIS_HIDDEN so frame never jumps)
       for r = 1, 4 do
         local rowHBox = Utils.constructWidget(view, "/Script/UMG.HorizontalBox")
         if rowHBox then
@@ -586,7 +561,7 @@ local function buildWorldMapUI(view)
             local idx = (r - 1) * 3 + c
             local wp = makeOverlayBtn(view, "城市", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 122, 34, 2, 4, 2, 0)
             if wp then
-              pcall(function() wp.root:SetVisibility(Utils.VIS_COLLAPSED) end)
+              pcall(function() wp.root:SetVisibility(Utils.VIS_HIDDEN) end)
               local hc = rowHBox:AddChildToHorizontalBox(wp.root)
               if hc and hc:IsValid() then
                 pcall(function() hc:SetPadding({ Left = 0, Top = 0, Right = (c < 3) and 7 or 0, Bottom = 0 }) end)
@@ -611,17 +586,19 @@ local function buildWorldMapUI(view)
         end
       end
 
-      -- Selected City & Key NPC Header
+      -- Selected City & Key NPC Header (fixed 54px slot so 1-line vs 2-line NPC wrap never shifts below)
       local selCityTxt = Utils.createRichText(view, "RichTextStyle-14", 376.0, true, 376.0, 0)
       if selCityTxt then
-        local ss = cardVBox:AddChildToVerticalBox(selCityTxt)
+        local selCityBox = makeFixedBox(view, 380.0, 54.0, selCityTxt)
+        if selCityBox then pcall(function() Utils.clipBounds(selCityBox) end) end
+        local ss = cardVBox:AddChildToVerticalBox(selCityBox or selCityTxt)
         if ss and ss:IsValid() then
-          pcall(function() ss:SetHorizontalAlignment(0); ss:SetPadding({ Left = 2, Top = 0, Right = 2, Bottom = 6 }) end)
+          pcall(function() ss:SetHorizontalAlignment(0); ss:SetPadding({ Left = 2, Top = 0, Right = 2, Bottom = 4 }) end)
         end
         W.selCityTxt = selCityTxt
       end
 
-      -- ScrollBox of Full-Width City Quest Rows (364px wide inside 380px box -> zero centered shrinkage!)
+      -- Fixed-Height ScrollBox of Full-Width City Quest Rows (380x140 constant height -> layout stays stationary across cities)
       local cityScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
       local cityQuestVBox = Utils.constructWidget(view, "/Script/UMG.VerticalBox")
       if cityScroll and cityQuestVBox then
@@ -632,7 +609,7 @@ local function buildWorldMapUI(view)
         W.cityScroll = cityScroll
         local sBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if sBox then
-          pcall(function() sBox:SetMaxDesiredHeight(185.0); sBox:SetWidthOverride(380.0) end)
+          pcall(function() sBox:SetHeightOverride(140.0); sBox:SetWidthOverride(380.0); Utils.clipBounds(sBox) end)
           setContent(sBox, cityScroll)
           local sv = cardVBox:AddChildToVerticalBox(sBox)
           if sv and sv:IsValid() then pcall(function() sv:SetHorizontalAlignment(0) end) end
@@ -668,7 +645,43 @@ local function buildWorldMapUI(view)
         end
       end
 
-      -- Selected Quest Complete Guide Box (scrollable via D-Pad or Mouse Wheel)
+      local divPostList = makeDividerLine(view)
+      if divPostList then
+        local sdPost = cardVBox:AddChildToVerticalBox(divPostList)
+        if sdPost and sdPost:IsValid() then
+          pcall(function() sdPost:SetHorizontalAlignment(0); sdPost:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 6 }) end)
+        end
+      end
+
+      -- 2) Fixed-Height Target & Tracked Banner Strip (目标 -> 追踪; ALWAYS visible even when nothing is tracked)
+      local trkOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
+      local trkBg = Utils.constructWidget(view, "/Script/UMG.Image")
+      local trackedTxt = Utils.createRichText(view, "RichTextStyle-12", 358.0, true, 358.0, 0)
+      if trkOverlay and trkBg and trackedTxt then
+        local texBar = Utils.findAsset(TEX_STEP_BG)
+        pcall(function()
+          if texBar then trkBg:SetBrushFromTexture(texBar, false) end
+          trkBg:SetColorAndOpacity({ R = 1.0, G = 1.0, B = 1.0, A = 0.92 })
+          trkBg:SetVisibility(Utils.VIS_HIT_INVISIBLE)
+        end)
+        local sb1 = trkOverlay:AddChildToOverlay(trkBg)
+        if sb1 and sb1:IsValid() then pcall(function() sb1:SetHorizontalAlignment(0); sb1:SetVerticalAlignment(0) end) end
+        local sb2 = trkOverlay:AddChildToOverlay(trackedTxt)
+        if sb2 and sb2:IsValid() then
+          pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(2); sb2:SetPadding({ Left = 10, Top = 6, Right = 10, Bottom = 6 }) end)
+        end
+        local trkWrap = makeFixedBox(view, 380.0, 76.0, trkOverlay)
+        if trkWrap then pcall(function() Utils.clipBounds(trkWrap) end) end
+        local targetTrkNode = trkWrap or trkOverlay
+        local st = cardVBox:AddChildToVerticalBox(targetTrkNode)
+        if st and st:IsValid() then
+          pcall(function() st:SetHorizontalAlignment(0); st:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 6 }) end)
+        end
+        W.trackedBox = targetTrkNode
+        W.trackedTxt = trackedTxt
+      end
+
+      -- 3) Fixed-Height Quest Explanation Box (说明; stays constant 380x205 with empty content when nothing is selected)
       local detailOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
       local detailBg = Utils.constructWidget(view, "/Script/UMG.Image")
       local detailScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
@@ -712,14 +725,14 @@ local function buildWorldMapUI(view)
         local detailBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if detailBox then
           pcall(function()
-            detailBox:SetMaxDesiredHeight(205.0)
+            detailBox:SetHeightOverride(205.0)
             detailBox:SetWidthOverride(380.0)
             Utils.clipBounds(detailBox)
           end)
           setContent(detailBox, detailOverlay)
           local dbSlot = cardVBox:AddChildToVerticalBox(detailBox)
           if dbSlot and dbSlot:IsValid() then
-            pcall(function() dbSlot:SetHorizontalAlignment(0); dbSlot:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 2 }) end)
+            pcall(function() dbSlot:SetHorizontalAlignment(0); dbSlot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 2 }) end)
           end
           W.questDetailBox = detailBox
         end
@@ -728,14 +741,20 @@ local function buildWorldMapUI(view)
         W.questDetailTxt = questDetailTxt
       end
 
-      -- Controller Legend Footer (only shown when controller mode is active)
+      -- Controller Legend Footer (fixed 40px height when active in controller mode)
       local padHintTxt = Utils.createRichText(view, "RichTextStyle-12", 376.0, true, 376.0, 0)
       if padHintTxt then
-        pcall(function() padHintTxt:SetVisibility(Utils.VIS_COLLAPSED) end)
-        local sp = cardVBox:AddChildToVerticalBox(padHintTxt)
+        local padHintBox = makeFixedBox(view, 380.0, 40.0, padHintTxt)
+        local targetHintNode = padHintBox or padHintTxt
+        pcall(function()
+          padHintTxt:SetVisibility(Utils.VIS_COLLAPSED)
+          targetHintNode:SetVisibility(Utils.VIS_COLLAPSED)
+        end)
+        local sp = cardVBox:AddChildToVerticalBox(targetHintNode)
         if sp and sp:IsValid() then
-          pcall(function() sp:SetHorizontalAlignment(0); sp:SetPadding({ Left = 2, Top = 8, Right = 2, Bottom = 0 }) end)
+          pcall(function() sp:SetHorizontalAlignment(0); sp:SetPadding({ Left = 2, Top = 6, Right = 2, Bottom = 0 }) end)
         end
+        W.padHintBox = padHintBox
         W.padHintTxt = padHintTxt
       end
     end
@@ -895,7 +914,7 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
 
   if WorldMapUI.panelCollapsed then return end
 
-  -- 2. Tracked Quest Banner
+  -- 2. Fixed Target & Tracked Quest Banner (目标 -> 追踪; always visible so card layout stays constant)
   if W.trackedBox and W.trackedTxt then
     if evalSnap.trackedEval then
       local te = evalSnap.trackedEval.entry
@@ -903,18 +922,18 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       if cleanTitle == "" then cleanTitle = Utils.stripCodes(te.title or "") end
       local npcInfo = (te.trigger_npc and te.trigger_npc ~= "") and (" · " .. Utils.escapeRich(Utils.stripCodes(te.trigger_npc))) or ""
       Utils.setRichText(W.trackedTxt, string.format(
-        "<Y>追踪：</>%s\n<Y>目标：</>%s%s",
-        Utils.escapeRich(cleanTitle),
+        "<Y>目标：</>%s%s\n<Y>追踪：</>%s",
         Utils.escapeRich(te.city or ""),
-        npcInfo
+        npcInfo,
+        Utils.escapeRich(cleanTitle)
       ))
-      pcall(function() W.trackedBox:SetVisibility(Utils.VIS_HIT_INVISIBLE) end)
     else
-      pcall(function() W.trackedBox:SetVisibility(Utils.VIS_COLLAPSED) end)
+      Utils.setRichText(W.trackedTxt, "<Y>目标：</>未选择\n<Y>追踪：</>未追踪")
     end
+    pcall(function() W.trackedBox:SetVisibility(Utils.VIS_HIT_INVISIBLE) end)
   end
 
-  -- 3. City Pills 4x3 Grid (always high-contrast cream/gold text -> never black-on-black!)
+  -- 3. City Pills 4x3 Grid (always high-contrast cream/gold text; unused slots stay VIS_HIDDEN to avoid reflow jumps)
   local totalCities = #cities
   local maxOffset = math.max(0, math.floor(math.max(0, totalCities - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS)
   if WorldMapUI.cityPageOffset > maxOffset then WorldMapUI.cityPageOffset = maxOffset end
@@ -924,8 +943,8 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
   local pageStr = (totalCities > MAX_CITY_PILLS) and string.format(" %d/%d", curPage, totPages) or ""
   local zoneTag = (isPad and WorldMapUI.navZone == "cities") and " [选城]" or ""
   Utils.setRichText(W.dirTitleTxt, string.format("<Y>待办城市 (%d)%s%s</>", totalCities, pageStr, zoneTag))
-  Utils.setRichText(W.txtCityPrev, isPad and "LB＜" or "＜")
-  Utils.setRichText(W.txtCityNext, isPad and "＞RB" or "＞")
+  Utils.setRichText(W.txtCityPrev, "＜")
+  Utils.setRichText(W.txtCityNext, "＞")
   pcall(function()
     local multi = totalCities > MAX_CITY_PILLS
     if W.btnCityPrev then W.btnCityPrev:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
@@ -956,7 +975,7 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
         end)
       else
         pill.cityKey = ""
-        pcall(function() pill.root:SetVisibility(Utils.VIS_COLLAPSED) end)
+        pcall(function() pill.root:SetVisibility(Utils.VIS_HIDDEN) end)
       end
     end
   end
@@ -1033,8 +1052,10 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
         end)
       else
         WorldMapUI.lastDetailId = ""
+        Utils.setRichText(W.questDetailTxt, "")
         pcall(function()
-          if W.questDetailBox then W.questDetailBox:SetVisibility(Utils.VIS_COLLAPSED) end
+          if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end
+          if W.questDetailBox then W.questDetailBox:SetVisibility(Utils.VIS_SELF_HIT_INVISIBLE) end
         end)
       end
     end
@@ -1047,14 +1068,16 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       end
     end
     WorldMapUI.lastDetailId = ""
+    Utils.setRichText(W.questDetailTxt, "")
     pcall(function()
-      if W.questDetailBox then W.questDetailBox:SetVisibility(Utils.VIS_COLLAPSED) end
+      if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end
+      if W.questDetailBox then W.questDetailBox:SetVisibility(Utils.VIS_SELF_HIT_INVISIBLE) end
     end)
   end
 
   if W.padHintTxt then
+    local hintNode = W.padHintBox or W.padHintTxt
     if isPad then
-      local totalCities = #cities
       local hintStr
       if WorldMapUI.navZone == "quests" then
         local numEntries = selCS and math.min(#(selCS.entries or {}), MAX_CITY_QUEST_ROWS) or 0
@@ -1064,13 +1087,18 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
           hintStr = "<Y>上下</>选任务  <Y>左右</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
         end
       else
-        local pageCue = (totalCities > MAX_CITY_PILLS) and "  <Y>(LB/RB)</>翻页" or ""
-        hintStr = "<Y>十字键</>选城" .. pageCue .. "  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
+        hintStr = "<Y>十字键</>选城  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
       end
       Utils.setRichText(W.padHintTxt, hintStr)
-      pcall(function() W.padHintTxt:SetVisibility(Utils.VIS_HIT_INVISIBLE) end)
+      pcall(function()
+        W.padHintTxt:SetVisibility(Utils.VIS_HIT_INVISIBLE)
+        hintNode:SetVisibility(Utils.VIS_HIT_INVISIBLE)
+      end)
     else
-      pcall(function() W.padHintTxt:SetVisibility(Utils.VIS_COLLAPSED) end)
+      pcall(function()
+        W.padHintTxt:SetVisibility(Utils.VIS_COLLAPSED)
+        hintNode:SetVisibility(Utils.VIS_COLLAPSED)
+      end)
     end
   end
 end
@@ -1164,7 +1192,7 @@ local function selectCityAt(cities, newIdx, W, targetZone)
 end
 
 -- Native 2D Gamepad Controls for World Map:
--- "cities" mode: D-Pad navigates strictly within the 4x3 city grid, LB/RB flips city pages, A enters quest list, B closes map natively.
+-- "cities" mode: D-Pad navigates strictly within the 4x3 city grid (across pages at edges), A enters quest list, B closes map natively; LB/RB stay free for native map.
 -- "quests" mode: D-Pad Up/Down navigates strictly within the selected city's quest list, A tracks, B returns to "cities".
 -- RS toggles sidebar collapse (leaving Y free for WanderingSword-GamepadMod teleport popup); sticks remain free for native map control; D-Pad scrolls detail.
 local function pollMapGamepad(evalSnap, questDB, activeView)
@@ -1253,26 +1281,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
 
   if WorldMapUI.navZone == "cities" then
     if numCities > 0 then
-      if Gamepad.justPressed(Gamepad.KEY.LB) then
-        if numCities > MAX_CITY_PILLS then
-          local rel = (curCityIdx - 1) % MAX_CITY_PILLS
-          local lastPageStart = math.floor((numCities - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS
-          local prevStart = (WorldMapUI.cityPageOffset >= MAX_CITY_PILLS) and (WorldMapUI.cityPageOffset - MAX_CITY_PILLS) or lastPageStart
-          selectCityAt(cities, math.min(numCities, prevStart + 1 + rel), W)
-        else
-          selectCityAt(cities, 1, W)
-        end
-        return
-      elseif Gamepad.justPressed(Gamepad.KEY.RB) then
-        if numCities > MAX_CITY_PILLS then
-          local rel = (curCityIdx - 1) % MAX_CITY_PILLS
-          local nextStart = (WorldMapUI.cityPageOffset + MAX_CITY_PILLS < numCities) and (WorldMapUI.cityPageOffset + MAX_CITY_PILLS) or 0
-          selectCityAt(cities, math.min(numCities, nextStart + 1 + rel), W)
-        else
-          selectCityAt(cities, numCities, W)
-        end
-        return
-      elseif Gamepad.repeated(Gamepad.KEY.LEFT) then
+      if Gamepad.repeated(Gamepad.KEY.LEFT) then
         selectCityAt(cities, (curCityIdx > 1) and (curCityIdx - 1) or numCities, W)
         return
       elseif Gamepad.repeated(Gamepad.KEY.RIGHT) then
@@ -1316,7 +1325,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       if WorldMapUI.selectedQuestIdx == 1 then
         pcall(function() if W.cityScroll then W.cityScroll:SetScrollOffset(0) end end)
       elseif targetRow then
-        Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
+        Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
       end
       pcall(function() if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end end)
       return
@@ -1338,7 +1347,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
-          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
+          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
         end
       end
       return
@@ -1350,7 +1359,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
-          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
+          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
         end
       end
       return

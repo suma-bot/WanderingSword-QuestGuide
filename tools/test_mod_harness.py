@@ -1081,11 +1081,45 @@ def run_harness():
     end
     assert(WorldMapUI.isGamepad == true, "WorldMapUI must detect gamepad via NeoUIInputManager even if BP_IsGamepadMode is false")
     assert(WorldMapUI.widgets.padHintTxt:IsVisible(), "WorldMap gamepad footer hint should be visible")
+    assert(WorldMapUI.widgets.txtCityPrev:GetText():ToString() == "＜" and WorldMapUI.widgets.txtCityNext:GetText():ToString() == "＞",
+      "City pagination buttons must stay ＜/＞ with LB/RB removed")
+    local citiesHint = WorldMapUI.widgets.padHintTxt:GetText():ToString()
+    assert(not citiesHint:find("LB", 1, true) and not citiesHint:find("RB", 1, true),
+      "WorldMap cities footer hint must NOT advertise removed LB/RB: " .. citiesHint)
     assert((WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) >= 355, "trackedTxt WrapTextAt too narrow")
     assert((WorldMapUI.widgets.trackedTxt.MinDesiredWidth or 0) >= 355, "trackedTxt MinDesiredWidth too narrow")
     assert(WorldMapUI.widgets.questDetailTxt ~= nil, "WorldMap questDetailTxt widget missing")
     assert((WorldMapUI.widgets.questDetailTxt.WrapTextAt or 0) >= 350, "questDetailTxt WrapTextAt too narrow")
     assert((WorldMapUI.widgets.questDetailTxt.MinDesiredWidth or 0) >= 350, "questDetailTxt MinDesiredWidth too narrow")
+
+    -- Verify strict top-to-bottom section order inside cardVBox: 待办城市 -> 目标/追踪 -> 说明 -> 页脚提示
+    local function containsWidget(root, target)
+      if not root or not target then return false end
+      if root == target then return true end
+      local st = rawget(root, "__state")
+      if not st then return false end
+      if st._content and containsWidget(st._content, target) then return true end
+      for _, ch in ipairs(st._children or {}) do
+        if containsWidget(ch, target) then return true end
+      end
+      return false
+    end
+    local function cardChildPos(target)
+      local cv = WorldMapUI.widgets.cardVBox
+      local n = cv:GetChildrenCount()
+      for i = 0, n - 1 do
+        if containsWidget(cv:GetChildAt(i), target) then return i end
+      end
+      return nil
+    end
+    local posDir    = cardChildPos(WorldMapUI.widgets.dirTitleTxt)
+    local posList   = cardChildPos(WorldMapUI.widgets.cityScroll)
+    local posTrk    = cardChildPos(WorldMapUI.widgets.trackedBox)
+    local posDetail = cardChildPos(WorldMapUI.widgets.questDetailBox)
+    local posHint   = cardChildPos(WorldMapUI.widgets.padHintTxt)
+    assert(posDir and posList and posTrk and posDetail and posHint, "Missing section inside cardVBox")
+    assert(posDir < posList and posList < posTrk and posTrk < posDetail and posDetail < posHint,
+      string.format("Wrong cardVBox order: dir=%d list=%d trk=%d detail=%d hint=%d", posDir, posList, posTrk, posDetail, posHint))
 
     local snapMap = Evaluator.refresh(QuestDB, true)
     local mapCities = snapMap.sortedCities or {}
@@ -1305,6 +1339,10 @@ def run_harness():
         local trkStr = WorldMapUI.widgets.trackedTxt:GetText():ToString()
         assert(trkStr:find(ev2Clean, 1, true) or trkStr:find(ev2Strip, 1, true),
           "trackedTxt truncated full quest title: " .. trkStr)
+        local pTarget = trkStr:find("<Y>目标：", 1, true)
+        local pTrack  = trkStr:find("<Y>追踪：", 1, true)
+        assert(pTarget and pTrack and pTarget < pTrack,
+          "trackedTxt must display 目标 before 追踪: " .. trkStr)
       end
 
       -- B in "quests" MUST block BOTH NativeOnPreviewKeyDown (via Slate focus isolation outside mapView)
@@ -1351,18 +1389,63 @@ def run_harness():
           releaseMapCancelB()
           stepMap()
         end
-        -- LB/RB inside cities switches pages or first/last city cleanly
+        -- LB/RB inside cities MUST be ignored (preserved for native map controls)
+        local cityBeforeLbRb = ConfigState.state.selected_city_key
+        local pageBeforeLbRb = WorldMapUI.cityPageOffset
         SIM.keyDown[10] = true -- RB
         stepMap()
         SIM.keyDown[10] = false
         stepMap()
-        local afterRb = ConfigState.state.selected_city_key
         SIM.keyDown[9] = true -- LB
         stepMap()
         SIM.keyDown[9] = false
         stepMap()
-        assert(afterRb ~= "" and ConfigState.state.selected_city_key ~= "", "LB/RB in cities produced empty city key")
+        assert(ConfigState.state.selected_city_key == cityBeforeLbRb and WorldMapUI.cityPageOffset == pageBeforeLbRb,
+          "WorldMap LB/RB must NOT change selected city or page offset")
       end
+
+      -- Verify untracked state keeps 目标/追踪 visible & unused 4x3 pills VIS_HIDDEN,
+      -- and empty pending-city state keeps 目标/追踪 visible and detail box stationary with empty content
+      local savedTrk = ConfigState.state.tracked_id
+      local savedSelCity = ConfigState.state.selected_city_key
+      ConfigState.state.tracked_id = ""
+      Evaluator.refresh(QuestDB, true)
+      stepMap()
+      assert(WorldMapUI.widgets.trackedBox:IsVisible() == true,
+        "trackedBox must stay visible even when no quest is tracked")
+      local untrackedStr = WorldMapUI.widgets.trackedTxt:GetText():ToString()
+      assert(untrackedStr:find("<Y>目标：</>未选择", 1, true) and untrackedStr:find("<Y>追踪：</>未追踪", 1, true),
+        "Untracked trackedTxt placeholder mismatch: " .. untrackedStr)
+      for _, pill in ipairs(WorldMapUI.widgets.cityPills) do
+        if pill.cityKey == "" then
+          assert(rawget(pill.root, "__state")._vis == Utils.VIS_HIDDEN,
+            "Unused city pill must use VIS_HIDDEN to preserve fixed 4x3 grid layout")
+        end
+      end
+
+      -- Simulate 0 pending cities (no selectable quest/detail) and assert detail box stays visible with empty content
+      Evaluator.cachedResult.sortedCities = {}
+      Evaluator.cachedResult.cityStats = {}
+      ConfigState.state.selected_city_key = ""
+      Evaluator.lastSnapshotAt = os.clock()
+      Evaluator.lastConfigRev = ConfigState.revision
+      stepMap()
+      assert(WorldMapUI.widgets.selCityTxt:GetText():ToString() == "暂无待办城市",
+        "Expected empty city header, got: " .. WorldMapUI.widgets.selCityTxt:GetText():ToString())
+      assert(WorldMapUI.widgets.trackedBox:IsVisible() == true,
+        "trackedBox must stay visible even with 0 pending cities")
+      assert(WorldMapUI.widgets.questDetailBox:IsVisible() == true,
+        "questDetailBox must stay visible at fixed height even when empty")
+      assert(WorldMapUI.widgets.questDetailTxt:GetText():ToString() == "",
+        "questDetailTxt must display empty content when no entry is selected: " .. WorldMapUI.widgets.questDetailTxt:GetText():ToString())
+      for _, pill in ipairs(WorldMapUI.widgets.cityPills) do
+        assert(rawget(pill.root, "__state")._vis == Utils.VIS_HIDDEN,
+          "All empty pills must stay VIS_HIDDEN to preserve fixed 4x3 grid layout")
+      end
+      ConfigState.state.tracked_id = savedTrk
+      ConfigState.state.selected_city_key = savedSelCity
+      Evaluator.refresh(QuestDB, true)
+      stepMap()
 
       -- Re-enter "quests" & verify RS (14) collapse immediately restores EnableBagUI(true) + mapView focus
       ConfigState.setSelectedCity(testCity.key)
