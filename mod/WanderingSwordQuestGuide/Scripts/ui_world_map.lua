@@ -1,7 +1,8 @@
 -- World Map (BPMV_JHNeoUIWorldMap3_C / BPMV_JHNeoUIWorldMap_NODLC_C) Native-Styled City & NPC Overlay:
 -- 1. Injects ModMapMarkerLayer onto CT_Map (1920x1080) using native wuxia frame textures (below city diamonds)
 -- 2. Injects ModMapInspector onto CT_UI using clean renwu00_renwudikuang ink frame & zero-clip Overlay buttons
--- 3. Full 2D D-Pad navigation (Left/Right/Up/Down across 4x3 city grid & quest list), Right Stick scroll, A/X/Y/LS
+-- 3. Full 2D D-Pad navigation (Left/Right/Up/Down across 4x3 city grid, LB/RB page flip, RS panel collapse),
+--    leaving Y strictly free for WanderingSword-GamepadMod teleport popup and View freeing direct map close.
 
 local Utils = require("utils")
 local ConfigState = require("config_state")
@@ -17,10 +18,12 @@ local WorldMapUI = {
   btnStates = {},
   cityPageOffset = 0,
   selectedQuestIdx = 1,
+  questIdxByCity = {},
   navZone = "cities", -- "cities" | "quests"
   panelCollapsed = false,
   isGamepad = false,
   lastMapSig = "",
+  _lastAutoTrackId = "",
   _bagUiBlocked = false,
   focusTrapHost = nil,
   focusTrapBtn = nil,
@@ -277,15 +280,15 @@ local function makeOverlayBtn(ownerView, text, styleName, texNormalPath, texActi
 
   Utils.setRichText(rtxt, text)
   if w and alignH == 1 then
+    local targetW = math.max(120.0, w - (padH or 6) * 2.0 - 4.0)
     pcall(function()
-      local targetW = math.max(120.0, w - (padH or 6) * 2.0 - 4.0)
       rtxt.WrapTextAt = targetW
       rtxt:SetAutoWrapText(true)
-      if rtxt.SetMinDesiredWidth then rtxt:SetMinDesiredWidth(targetW) end
-      rtxt.MinDesiredWidth = targetW
-      if rtxt.SetJustification then rtxt:SetJustification(0) end
-      rtxt.Justification = 0
     end)
+    pcall(function() rtxt.MinDesiredWidth = targetW end)
+    pcall(function() rtxt:SetMinDesiredWidth(targetW) end)
+    pcall(function() rtxt.Justification = 0 end)
+    pcall(function() rtxt:SetJustification(0) end)
   end
   local sTxt = overlay:AddChildToOverlay(rtxt)
   if sTxt and sTxt:IsValid() then
@@ -467,7 +470,7 @@ local function buildWorldMapUI(view)
     local ctrlHBox = Utils.constructWidget(view, "/Script/UMG.HorizontalBox")
     local wToggle = makeOverlayBtn(view, "<Y>标注:开</>", "RichTextStyle-12", TEX_BTN_NORMAL, TEX_BTN_HOVER, 134, 34, 2, 6, 3, 0)
     local wMode   = makeOverlayBtn(view, "全城",          "RichTextStyle-12", TEX_BTN_NORMAL, TEX_BTN_HOVER, 114, 34, 2, 6, 3, 0)
-    local wFold   = makeOverlayBtn(view, "收起",          "RichTextStyle-12", TEX_BTN_NORMAL, TEX_BTN_HOVER, 102, 34, 2, 6, 3, 0)
+    local wFold   = makeOverlayBtn(view, "收起",          "RichTextStyle-12", TEX_BTN_NORMAL, TEX_BTN_HOVER, 112, 34, 2, 6, 3, 0)
     if ctrlHBox and wToggle and wMode and wFold then
       for _, wb in ipairs({ wToggle, wMode, wFold }) do
         local hs = ctrlHBox:AddChildToHorizontalBox(wb.root)
@@ -543,11 +546,11 @@ local function buildWorldMapUI(view)
         W.trackedTxt = trackedTxt
       end
 
-      -- City Directory Header + Pagination (spacious 34x28 overlay buttons -> zero clipping on ＜ / ＞)
+      -- City Directory Header + Pagination (44x28 overlay buttons fit both "＜/＞" and gamepad "LB＜/＞RB" crisply)
       local dirHeaderHBox = Utils.constructWidget(view, "/Script/UMG.HorizontalBox")
       local dirTitleTxt = Utils.createRichText(view, "RichTextStyle-14", 0, true)
-      local wPrev = makeOverlayBtn(view, "＜", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 34, 28, 2, 2, 2, 0)
-      local wNext = makeOverlayBtn(view, "＞", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 34, 28, 2, 2, 2, 0)
+      local wPrev = makeOverlayBtn(view, "＜", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 44, 28, 2, 2, 2, 0)
+      local wNext = makeOverlayBtn(view, "＞", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 44, 28, 2, 2, 2, 0)
       if dirHeaderHBox and dirTitleTxt and wPrev and wNext then
         local h1 = dirHeaderHBox:AddChildToHorizontalBox(dirTitleTxt)
         if h1 and h1:IsValid() then
@@ -644,12 +647,12 @@ local function buildWorldMapUI(view)
             pcall(function()
               wq.txt.WrapTextAt = 340.0
               wq.txt:SetAutoWrapText(true)
-              if wq.txt.SetMinDesiredWidth then wq.txt:SetMinDesiredWidth(340.0) end
-              wq.txt.MinDesiredWidth = 340.0
-              if wq.txt.SetJustification then wq.txt:SetJustification(0) end
-              wq.txt.Justification = 0
               wq.root:SetVisibility(Utils.VIS_COLLAPSED)
             end)
+            pcall(function() wq.txt.MinDesiredWidth = 340.0 end)
+            pcall(function() wq.txt:SetMinDesiredWidth(340.0) end)
+            pcall(function() wq.txt.Justification = 0 end)
+            pcall(function() wq.txt:SetJustification(0) end)
             local sq = cityQuestVBox:AddChildToVerticalBox(wq.root)
             if sq and sq:IsValid() then
               pcall(function() sq:SetHorizontalAlignment(0); sq:SetPadding({ Left = 0, Top = 1, Right = 0, Bottom = 4 }) end)
@@ -785,7 +788,7 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
     and ((filterMode == "all") and "全城(X)" or "<Y>追踪(X)</>")
     or  ((filterMode == "all") and "全城" or "<Y>仅追踪</>")
   local foldLbl = isPad
-    and (WorldMapUI.panelCollapsed and "<Y>展开(Y)</>" or "收起(Y)")
+    and (WorldMapUI.panelCollapsed and "<Y>展开(RS)</>" or "收起(RS)")
     or  (WorldMapUI.panelCollapsed and "展开" or "收起")
 
   Utils.setRichText(W.txtToggle, togLbl)
@@ -905,8 +908,13 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
   local maxOffset = math.max(0, math.floor(math.max(0, totalCities - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS)
   if WorldMapUI.cityPageOffset > maxOffset then WorldMapUI.cityPageOffset = maxOffset end
 
-  local zoneTag = (isPad and WorldMapUI.navZone == "cities") and "  [选城]" or ""
-  Utils.setRichText(W.dirTitleTxt, string.format("<Y>待办城市 (%d)%s</>", totalCities, zoneTag))
+  local curPage = math.floor(WorldMapUI.cityPageOffset / MAX_CITY_PILLS) + 1
+  local totPages = math.max(1, math.ceil(totalCities / MAX_CITY_PILLS))
+  local pageStr = (totalCities > MAX_CITY_PILLS) and string.format(" %d/%d", curPage, totPages) or ""
+  local zoneTag = (isPad and WorldMapUI.navZone == "cities") and " [选城]" or ""
+  Utils.setRichText(W.dirTitleTxt, string.format("<Y>待办城市 (%d)%s%s</>", totalCities, pageStr, zoneTag))
+  Utils.setRichText(W.txtCityPrev, isPad and "LB＜" or "＜")
+  Utils.setRichText(W.txtCityNext, isPad and "＞RB" or "＞")
   pcall(function()
     local multi = totalCities > MAX_CITY_PILLS
     if W.btnCityPrev then W.btnCityPrev:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
@@ -1035,9 +1043,14 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
 
   if W.padHintTxt then
     if isPad then
-      local hintStr = (WorldMapUI.navZone == "quests")
-        and "<Y>十字键</>选任务  <Y>(A)</>追踪  <Y>(B)</>返回选城  <Y>(RS)</>滚说明"
-        or  "<Y>十字键</>选城  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(Y)</>收起  <Y>(B)</>关图"
+      local totalCities = #cities
+      local hintStr
+      if WorldMapUI.navZone == "quests" then
+        hintStr = "<Y>上下</>选任务  <Y>右摇杆</>滚说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+      else
+        local pageCue = (totalCities > MAX_CITY_PILLS) and "  <Y>(LB/RB)</>翻页" or ""
+        hintStr = "<Y>十字键</>选城" .. pageCue .. "  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
+      end
       Utils.setRichText(W.padHintTxt, hintStr)
       pcall(function() W.padHintTxt:SetVisibility(Utils.VIS_HIT_INVISIBLE) end)
     else
@@ -1103,11 +1116,29 @@ local function pollMapInteractions(questDB)
   end
 end
 
+local function syncCityPage(cities, cityKey)
+  if not (cities and cityKey and cityKey ~= "") then return end
+  for idx, cs in ipairs(cities) do
+    if cs.key == cityKey then
+      WorldMapUI.cityPageOffset = math.floor((idx - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS
+      return idx
+    end
+  end
+  return nil
+end
+
 local function selectCityAt(cities, newIdx, W, targetZone)
   if not (cities and cities[newIdx]) then return end
-  ConfigState.setSelectedCity(cities[newIdx].key)
+  local prevKey = ConfigState.state.selected_city_key
+  if prevKey and prevKey ~= "" and WorldMapUI.selectedQuestIdx >= 1 then
+    WorldMapUI.questIdxByCity[prevKey] = WorldMapUI.selectedQuestIdx
+  end
+  local newKey = cities[newIdx].key
+  ConfigState.setSelectedCity(newKey)
   WorldMapUI.cityPageOffset = math.floor((newIdx - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS
-  WorldMapUI.selectedQuestIdx = 1
+  local numNew = math.min(#(cities[newIdx].entries or {}), MAX_CITY_QUEST_ROWS)
+  local savedIdx = WorldMapUI.questIdxByCity[newKey] or 1
+  WorldMapUI.selectedQuestIdx = math.max(1, math.min(math.max(1, numNew), savedIdx))
   WorldMapUI.lastDetailId = ""
   if targetZone then WorldMapUI.navZone = targetZone end
   pcall(function()
@@ -1117,9 +1148,9 @@ local function selectCityAt(cities, newIdx, W, targetZone)
 end
 
 -- Native 2D Gamepad Controls for World Map:
--- "cities" mode: D-Pad navigates strictly within the 4x3 city grid, A enters quest list, B closes map natively.
+-- "cities" mode: D-Pad navigates strictly within the 4x3 city grid, LB/RB flips city pages, A enters quest list, B closes map natively.
 -- "quests" mode: D-Pad Up/Down navigates strictly within the selected city's quest list, A tracks, B returns to "cities".
--- Left Analog Stick stays free for native map panning; Right Analog Stick scrolls quest guide detail.
+-- RS toggles sidebar collapse (leaving Y free for WanderingSword-GamepadMod teleport popup); Left Stick pans map; Right Stick scrolls detail.
 local function pollMapGamepad(evalSnap, questDB, activeView)
   local W = WorldMapUI.widgets
   if not W then
@@ -1159,7 +1190,8 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
     Evaluator.refresh(questDB, true)
     return
   end
-  if Gamepad.justPressed(Gamepad.KEY.Y) then
+  -- Use RS (Right Thumbstick Press) for panel fold/expand so Y stays 100% free for WanderingSword-GamepadMod teleport popup
+  if Gamepad.justPressed(Gamepad.KEY.RS) then
     WorldMapUI.panelCollapsed = not WorldMapUI.panelCollapsed
     if WorldMapUI.panelCollapsed then
       clearBGuardState()
@@ -1174,7 +1206,10 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
     WorldMapUI.selectedQuestIdx = 1
     WorldMapUI.lastDetailId = ""
     clearBGuardState()
-    Evaluator.refresh(questDB, true)
+    local nextSnap = Evaluator.refresh(questDB, true)
+    if nextSnap then
+      syncCityPage(nextSnap.sortedCities, ConfigState.state.selected_city_key)
+    end
     return
   end
 
@@ -1207,7 +1242,26 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
 
   if WorldMapUI.navZone == "cities" then
     if numCities > 0 then
-      if Gamepad.repeated(Gamepad.KEY.LEFT) then
+      if Gamepad.justPressed(Gamepad.KEY.LB) then
+        if numCities > MAX_CITY_PILLS then
+          local rel = (curCityIdx - 1) % MAX_CITY_PILLS
+          local lastPageStart = math.floor((numCities - 1) / MAX_CITY_PILLS) * MAX_CITY_PILLS
+          local prevStart = (WorldMapUI.cityPageOffset >= MAX_CITY_PILLS) and (WorldMapUI.cityPageOffset - MAX_CITY_PILLS) or lastPageStart
+          selectCityAt(cities, math.min(numCities, prevStart + 1 + rel), W)
+        else
+          selectCityAt(cities, 1, W)
+        end
+        return
+      elseif Gamepad.justPressed(Gamepad.KEY.RB) then
+        if numCities > MAX_CITY_PILLS then
+          local rel = (curCityIdx - 1) % MAX_CITY_PILLS
+          local nextStart = (WorldMapUI.cityPageOffset + MAX_CITY_PILLS < numCities) and (WorldMapUI.cityPageOffset + MAX_CITY_PILLS) or 0
+          selectCityAt(cities, math.min(numCities, nextStart + 1 + rel), W)
+        else
+          selectCityAt(cities, numCities, W)
+        end
+        return
+      elseif Gamepad.repeated(Gamepad.KEY.LEFT) then
         selectCityAt(cities, (curCityIdx > 1) and (curCityIdx - 1) or numCities, W)
         return
       elseif Gamepad.repeated(Gamepad.KEY.RIGHT) then
@@ -1225,7 +1279,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
           selectCityAt(cities, pageEnd, W)
           return
         elseif pageEnd < numCities then
-          selectCityAt(cities, pageEnd + 1, W)
+          selectCityAt(cities, math.min(numCities, curCityIdx + 3), W)
           return
         end
         return
@@ -1244,23 +1298,31 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
 
     if Gamepad.justPressed(Gamepad.KEY.A) and numEntries > 0 then
       WorldMapUI.navZone = "quests"
-      WorldMapUI.selectedQuestIdx = 1
+      local restoredIdx = WorldMapUI.questIdxByCity[selKey] or 1
+      WorldMapUI.selectedQuestIdx = math.max(1, math.min(numEntries, restoredIdx))
       WorldMapUI.lastDetailId = ""
-      pcall(function()
-        if W.cityScroll then W.cityScroll:SetScrollOffset(0) end
-        if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end
-      end)
+      local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
+      if WorldMapUI.selectedQuestIdx == 1 then
+        pcall(function() if W.cityScroll then W.cityScroll:SetScrollOffset(0) end end)
+      elseif targetRow then
+        Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
+      end
+      pcall(function() if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end end)
       return
     end
   else
     -- WorldMapUI.navZone == "quests": strictly confined to the selected city's quest list; B returns to "cities".
     if Gamepad.justPressed(Gamepad.KEY.B) then
+      if selKey ~= "" then
+        WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx
+      end
       WorldMapUI.navZone = "cities"
       WorldMapUI.bGuardNeedRelease = true
       return
     elseif Gamepad.repeated(Gamepad.KEY.UP) then
       if WorldMapUI.selectedQuestIdx > 1 then
         WorldMapUI.selectedQuestIdx = WorldMapUI.selectedQuestIdx - 1
+        if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
           Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
@@ -1270,6 +1332,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
     elseif Gamepad.repeated(Gamepad.KEY.DOWN) then
       if WorldMapUI.selectedQuestIdx < numEntries then
         WorldMapUI.selectedQuestIdx = WorldMapUI.selectedQuestIdx + 1
+        if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
           Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 185)
@@ -1280,7 +1343,10 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       local ev = entries[WorldMapUI.selectedQuestIdx]
       if ev and ev.entry then
         ConfigState.setTracked(ev.entry.id)
-        Evaluator.refresh(questDB, true)
+        local nextSnap = Evaluator.refresh(questDB, true)
+        if nextSnap then
+          syncCityPage(nextSnap.sortedCities, selKey)
+        end
         return
       end
     end
@@ -1288,6 +1354,8 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
 end
 
 function WorldMapUI.reset()
+  setCloseBlocked(false, nil)
+  destroyFocusTrap()
   WorldMapUI.view = nil
   WorldMapUI.viewAddr = 0
   WorldMapUI.widgets = nil
@@ -1326,8 +1394,9 @@ local function ensureMapHideHook()
   if not RegisterHook then return end
   pcall(RegisterHook, "/Script/NeoUI.NeoUIContainerVisualBase:EVT_VisualHide", function(selfObj)
     pcall(function()
-      if not Utils.live(WorldMapUI.view) or not Utils.live(selfObj) then return end
-      if selfObj:GetAddress() ~= WorldMapUI.view:GetAddress() then return end
+      local target = (selfObj and selfObj.get) and selfObj:get() or selfObj
+      if not Utils.live(WorldMapUI.view) or not Utils.live(target) then return end
+      if target:GetAddress() ~= WorldMapUI.view:GetAddress() then return end
       setCloseBlocked(false, nil)
       clearBGuardState()
     end)
@@ -1359,9 +1428,11 @@ function WorldMapUI.tick(questDB)
     WorldMapUI.navZone = "cities"
   end
 
+  local justOpened = false
   if not WorldMapUI._wasMapShown then
     WorldMapUI.navZone = "cities"
     WorldMapUI._wasMapShown = true
+    justOpened = true
   end
 
   local addr = activeView:GetAddress()
@@ -1399,6 +1470,24 @@ function WorldMapUI.tick(questDB)
   if not evalSnap then
     setCloseBlocked(false, activeView)
     return
+  end
+
+  if justOpened then
+    local cities = evalSnap.sortedCities or {}
+    local curTrk = ConfigState.state.tracked_id or ""
+    if curTrk ~= "" and curTrk ~= WorldMapUI._lastAutoTrackId and evalSnap.trackedEval then
+      WorldMapUI._lastAutoTrackId = curTrk
+      local tn = evalSnap.trackedEval.entry and CityNodes.resolve(evalSnap.trackedEval.entry.city)
+      if tn and evalSnap.cityStats[tn.key] then
+        ConfigState.setSelectedCity(tn.key)
+      end
+    end
+    local sel = ConfigState.state.selected_city_key
+    if (sel == "" or not evalSnap.cityStats[sel]) and #cities > 0 then
+      ConfigState.setSelectedCity(cities[1].key)
+      sel = cities[1].key
+    end
+    syncCityPage(cities, sel)
   end
 
   pollMapInteractions(questDB)

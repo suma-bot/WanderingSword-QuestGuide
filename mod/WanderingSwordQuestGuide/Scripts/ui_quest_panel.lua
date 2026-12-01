@@ -900,6 +900,8 @@ local function formatRowTexts(ev)
     rightTag = "<Y>待条件</>"
   elseif ev.status == "need_prereq" then
     rightTag = "前置"
+  elseif ev.status == "memo" then
+    rightTag = "<Y>备忘</>"
   elseif ev.status == "read_marked" then
     rightTag = "已阅"
   end
@@ -979,8 +981,9 @@ local function updateTriggerableUI(evalSnap, questDB)
   local stageStr
   if QuestPanelUI.isGamepad then
     local stageShort = Utils.escapeRich(Utils.utf8Trunc(stageClean, 11))
-    stageStr = string.format("<Y>%s</> · 可接%d | <Y>(A)</>追踪 <Y>(X)</>已阅 <Y>(LT)</>筛选 <Y>(LB)(RB)</>切栏",
-      stageShort, counts.ready)
+    local aAction = (selectedEv and selectedEv.status == "memo") and "已阅" or "追踪"
+    stageStr = string.format("<Y>%s</> · 可接%d | <Y>(A)</>%s <Y>(X)</>已阅 <Y>(LT)</>筛 <Y>(RT)</>隐阅 <Y>(LB)(RB)</>栏",
+      stageShort, counts.ready, aAction)
   else
     local stageShort = Utils.escapeRich(Utils.utf8Trunc(stageClean, 22))
     stageStr = string.format("<Y>%s</>   可接 %d · 前置 %d · 待定 %d",
@@ -1032,20 +1035,25 @@ local function updateTriggerableUI(evalSnap, questDB)
       if ev then
         row.entryId = ev.entry.id
         local isSel = (ev.entry.id == QuestPanelUI.selectedId)
-        local isTrk = ConfigState.isTracked(ev.entry.id)
+        local canRowTrack = (ev.status ~= "memo") and (ev.entry.city ~= nil and ev.entry.city ~= "")
+        local isTrk = canRowTrack and ConfigState.isTracked(ev.entry.id) or false
         pcall(function()
           row.root:SetVisibility(Utils.VIS_SELF_HIT_INVISIBLE)
           row.activeImg:SetVisibility(isSel and Utils.VIS_HIT_INVISIBLE or Utils.VIS_COLLAPSED)
           if row.focusImg then
             row.focusImg:SetVisibility((isSel and QuestPanelUI.isGamepad) and Utils.VIS_HIT_INVISIBLE or Utils.VIS_COLLAPSED)
           end
+          row.eyeImg:SetVisibility(canRowTrack and Utils.VIS_HIT_INVISIBLE or Utils.VIS_COLLAPSED)
+          row.eyeBtn:SetVisibility(canRowTrack and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED)
         end)
         local lTxt, rTxt = formatRowTexts(ev)
         Utils.setRichText(row.titleTxt, lTxt)
         Utils.setRichText(row.tagTxt, rTxt)
-        if row.lastTracked ~= isTrk then
+        if canRowTrack and row.lastTracked ~= isTrk then
           row.lastTracked = isTrk
           syncEyeVisual(row.eyeImg, isTrk, 1.0, 0.45)
+        elseif not canRowTrack then
+          row.lastTracked = nil
         end
       else
         row.entryId = ""
@@ -1057,16 +1065,19 @@ local function updateTriggerableUI(evalSnap, questDB)
   -- Render Right Detail Panel for selectedEv
   if selectedEv then
     local e = selectedEv.entry
-    local isTrk = ConfigState.isTracked(e.id)
+    local canTrack = (selectedEv.status ~= "memo") and (e.city ~= nil and e.city ~= "")
+    local isTrk = canTrack and ConfigState.isTracked(e.id) or false
     local isRd  = ConfigState.isRead(e.id)
     local canMarkRead = (e.is_hidden == true) or (e.kind == "dialogue") or (e.kind == "hidden")
 
     pcall(function()
-      if W.btnTrackDetail then W.btnTrackDetail:SetVisibility(Utils.VIS_VISIBLE) end
+      if W.btnTrackDetail then W.btnTrackDetail:SetVisibility(canTrack and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
       if W.btnMarkRead then W.btnMarkRead:SetVisibility(canMarkRead and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
     end)
-    Utils.setRichText(W.txtTrackDetail, isTrk and "<Y>已追踪</>" or "地图追踪")
-    syncCheckVisual(W.imgTrackDetail, isTrk)
+    if canTrack then
+      Utils.setRichText(W.txtTrackDetail, isTrk and "<Y>已追踪</>" or "地图追踪")
+      syncCheckVisual(W.imgTrackDetail, isTrk)
+    end
     if canMarkRead then
       Utils.setRichText(W.txtMarkRead, isRd and "<Y>已阅</>" or "标已阅")
       syncCheckVisual(W.imgMarkRead, isRd)
@@ -1240,16 +1251,17 @@ local function pollInteractions(evalSnap, questDB)
   if QuestPanelUI.mode ~= "triggerable" then return end
 
   -- 3. Switch back to Native Tabs (or collapse "可触发" bar back to Unfinished)
+  local navNat = W.native or resolveQuestSubWidgets(view) or {}
   if Utils.pollButtonClick(W.btnTabUnfin, bs, "tabUnfin") or Utils.pollButtonClick(W.btnTabCur, bs, "tabCur") then
-    returnToNativeTab(view, W, nat or (W.native or resolveQuestSubWidgets(view) or {}), "unfinished")
+    returnToNativeTab(view, W, navNat, "unfinished")
     return
   end
   if Utils.pollButtonClick(W.btnTabFin, bs, "tabFin") then
-    returnToNativeTab(view, W, nat or (W.native or resolveQuestSubWidgets(view) or {}), "finished")
+    returnToNativeTab(view, W, navNat, "finished")
     return
   end
   if Utils.pollButtonClick(W.btnTabFail, bs, "tabFail") then
-    returnToNativeTab(view, W, nat or (W.native or resolveQuestSubWidgets(view) or {}), "failed")
+    returnToNativeTab(view, W, navNat, "failed")
     return
   end
 
@@ -1549,22 +1561,36 @@ local function pollGamepad(evalSnap, questDB)
   local selEv = list[curIdx]
   if selEv and selEv.entry then
     local e = selEv.entry
+    local canTrack = (selEv.status ~= "memo") and (e.city ~= nil and e.city ~= "")
+    local canMarkRead = (e.is_hidden == true) or (e.kind == "dialogue") or (e.kind == "hidden")
     if Gamepad.justPressed(Gamepad.KEY.A) then
-      ConfigState.setTracked(e.id)
-      Evaluator.refresh(questDB, true)
-      QuestPanelUI.lastTriggerDetailSig = ""
-    elseif Gamepad.justPressed(Gamepad.KEY.X) then
-      local canMarkRead = (e.is_hidden == true) or (e.kind == "dialogue") or (e.kind == "hidden")
-      if canMarkRead then
+      if canTrack then
+        ConfigState.setTracked(e.id)
+        Evaluator.refresh(questDB, true)
+        QuestPanelUI.lastTriggerDetailSig = ""
+      elseif canMarkRead then
         ConfigState.toggleRead(e.id)
         Evaluator.refresh(questDB, true)
         QuestPanelUI.lastTriggerDetailSig = ""
       end
+    elseif Gamepad.justPressed(Gamepad.KEY.X) and canMarkRead then
+      ConfigState.toggleRead(e.id)
+      Evaluator.refresh(questDB, true)
+      QuestPanelUI.lastTriggerDetailSig = ""
     end
   end
 end
 
 function QuestPanelUI.reset()
+  local W = QuestPanelUI.widgets
+  if W then
+    if QuestPanelUI.mode == "triggerable" or QuestPanelUI.pendingReturn then
+      QuestPanelUI.pendingReturn = nil
+      pcall(setMode, "native")
+    else
+      pcall(setPadAnchorActive, W, false)
+    end
+  end
   QuestPanelUI.view = nil
   QuestPanelUI.vm = nil
   QuestPanelUI.viewAddr = 0
@@ -1599,25 +1625,27 @@ function QuestPanelUI.retire()
 end
 
 -- BPMV_Prime holds all 4 tabs (0 Team, 1 MartialArt, 2 Quest, 3 Meridian) inside PrimeSwitcher,
--- and JHNeoUIQuestVM:GetModuleVisibility() returns true even when Prime is on tab 0/1/3!
-local function isPrimeOnOtherTab()
+-- and JHNeoUIQuestVM:GetModuleVisibility() returns true both when Prime is on tab 0/1/3 AND after Prime:Hide()!
+local function isPrimeQuestTabActive()
+  local foundAny = false
   for _, pvm in ipairs(FindAllOf("JHNeoUIPrimeModuleVM") or {}) do
     if Utils.live(pvm) then
+      foundAny = true
       local okVis, vis = pcall(function() return pvm:GetModuleVisibility() end)
       if okVis and vis == true then
         local okIdx, idx = pcall(function() return pvm:CurrentTabIndex() end)
-        if okIdx and type(idx) == "number" and idx ~= 2 then
+        if okIdx and type(idx) == "number" and idx == 2 then
           return true
         end
       end
     end
   end
-  return false
+  return not foundAny
 end
 
 local function isQuestViewShown(view, vm, memo)
   if not Utils.live(view) then return false end
-  if isPrimeOnOtherTab() then return false end
+  if not isPrimeQuestTabActive() then return false end
   if not Utils.live(vm) then
     pcall(function() vm = view:GetNeoUIVM() end)
   end
@@ -1633,7 +1661,7 @@ local function isQuestViewShown(view, vm, memo)
 end
 
 local function findOpenQuestViewAndVM()
-  if isPrimeOnOtherTab() then return nil, nil end
+  if not isPrimeQuestTabActive() then return nil, nil end
   local memo = {}
   for _, vm in ipairs(FindAllOf("JHNeoUIQuestVM") or {}) do
     if Utils.live(vm) then
@@ -1641,7 +1669,7 @@ local function findOpenQuestViewAndVM()
       if okVis and vis == true then
         local pv = nil
         pcall(function() pv = vm:GetPairView() end)
-        if Utils.live(pv) then
+        if isQuestViewShown(pv, vm, memo) then
           return pv, vm
         end
       end
@@ -1713,6 +1741,8 @@ function QuestPanelUI.tick(questDB)
       QuestPanelUI.isGamepad = false
       QuestPanelUI.wasOnFail = false
       QuestPanelUI.pendingReturn = nil
+      QuestPanelUI.lastNativeRenderedSig = ""
+      QuestPanelUI.lastTriggerDetailSig = ""
       return
     end
     QuestPanelUI.view = foundView

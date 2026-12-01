@@ -103,9 +103,9 @@ if RegisterKeyBind and Key then
   end)
 end
 
--- Single 40ms Game-Thread Loop (25 Hz - responsive UI clicks, zero async callback race)
+-- Single 20ms Game-Thread Loop (50 Hz - matches GamepadTweaks so 48ms View pulses & rapid gamepad edges are never missed)
 local errBudget = 0
-LoopInGameThreadWithDelay(40, function()
+LoopInGameThreadWithDelay(20, function()
   local nowClock = os.clock()
   if not checkOwnership(nowClock) then return end
   if isMapLoading then
@@ -157,4 +157,4 @@ LoopInGameThreadWithDelay(40, function()
   end
 end)
 
-Utils.log(string.format("v1.0.0 initialized (token=%s, entries=%d)", INSTANCE_TOKEN, #QuestDB.allEntries))
+Utils.log(string.format("v1.1.0 initialized (token=%s, entries=%d)", INSTANCE_TOKEN, #QuestDB.allEntries))

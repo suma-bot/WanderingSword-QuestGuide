@@ -243,16 +243,12 @@ function Utils.createRichText(ownerView, styleName, wrapWidth, hitInvisible, min
     end)
   end
   if minDesiredWidth and minDesiredWidth > 0 then
-    pcall(function()
-      if rtxt.SetMinDesiredWidth then rtxt:SetMinDesiredWidth(minDesiredWidth) end
-      rtxt.MinDesiredWidth = minDesiredWidth
-    end)
+    pcall(function() rtxt.MinDesiredWidth = minDesiredWidth end)
+    pcall(function() rtxt:SetMinDesiredWidth(minDesiredWidth) end)
   end
   if justify ~= nil then
-    pcall(function()
-      if rtxt.SetJustification then rtxt:SetJustification(justify) end
-      rtxt.Justification = justify
-    end)
+    pcall(function() rtxt.Justification = justify end)
+    pcall(function() rtxt:SetJustification(justify) end)
   end
   local vis = (hitInvisible == false) and Utils.VIS_SELF_HIT_INVISIBLE or Utils.VIS_HIT_INVISIBLE
   pcall(function() rtxt:SetVisibility(vis) end)
