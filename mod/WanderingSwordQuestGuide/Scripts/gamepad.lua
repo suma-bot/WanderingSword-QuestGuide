@@ -271,7 +271,7 @@ local function readPlayerControllerSticks()
   return lx, ly, rx, ry
 end
 
--- Sample gamepad state once per tick; opts.channel isolates views, opts.noLeftStickNav frees Left Stick for map/detail scroll
+-- Sample gamepad state once per tick; opts.channel isolates views, opts.noLeftStickNav frees Left Stick for native map pan
 function Gamepad.poll(nowClock, activeView, opts)
   ensureAnalogHook()
   nowClock = nowClock or os.clock()

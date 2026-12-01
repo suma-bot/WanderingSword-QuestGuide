@@ -294,6 +294,19 @@ function Utils.rtDY(s) return "<DY>" .. tostring(s) .. "</>" end
 function Utils.rtP(s) return "<P>" .. tostring(s) .. "</>" end
 function Utils.rtA(s) return "<A>" .. tostring(s) .. "</>" end
 
+local TRAILING_CJK_PUNCT = { "，", "。", "、", "：", "；", "！", "？", "）", "》" }
+local LEADING_CJK_PUNCT  = { "（", "《" }
+
+-- UTF-8 safe removal of parenthetical remarks like "（...）" and "(...)" without Lua byte-class corruption
+function Utils.stripParenthetical(s)
+  if not s or s == "" then return "" end
+  local out = tostring(s)
+  out = out:gsub("（.-）", "")
+  out = out:gsub("%b()", "")
+  out = out:gsub("%s+$", "")
+  return out
+end
+
 -- Strip internal numeric quest/NPC codes (e.g. [16107], #14051) and redundant warning punctuation for clean player display
 function Utils.stripCodes(s)
   if not s then return "" end
@@ -301,11 +314,18 @@ function Utils.stripCodes(s)
   clean = clean:gsub("Q?#%d+", "")
   clean = clean:gsub("%[%s*%d[%d%s/,~%-]*%]", "")
   clean = clean:gsub("[ \t]+", " ")
-  clean = clean:gsub(" +([，。、：；！？）》])", "%1")
-  clean = clean:gsub("([（《]) +", "%1")
-  clean = clean:gsub("【[^】]-限时[^】]*】%s*", "")
-  clean = clean:gsub("【[^】]-互斥[^】]*】%s*", "")
-  clean = clean:gsub("【[^】]-前置[^】]*】%s*", "")
+  for _, p in ipairs(TRAILING_CJK_PUNCT) do
+    clean = clean:gsub(" +" .. p, p)
+  end
+  for _, p in ipairs(LEADING_CJK_PUNCT) do
+    clean = clean:gsub(p .. " +", p)
+  end
+  clean = clean:gsub("【(.-)】(%s*)", function(inner, ws)
+    if inner:find("限时", 1, true) or inner:find("互斥", 1, true) or inner:find("前置", 1, true) then
+      return ""
+    end
+    return "【" .. inner .. "】" .. ws
+  end)
   clean = clean:gsub("^%s+", ""):gsub("%s+$", "")
   return clean
 end
@@ -321,15 +341,22 @@ function Utils.cleanTitle(title, city)
   local clean = Utils.stripCodes(title or "")
   -- Strip leading editorial tags like 【隐藏绝学！】 / 【隐藏夜话】 / 【防坑备忘】
   for _ = 1, 2 do
-    local stripped = clean:gsub("^【[^】]+】%s*", "")
+    local stripped = clean:gsub("^【.-】%s*", "", 1)
     if stripped == "" or stripped == clean then break end
     clean = stripped
   end
   -- Strip redundant leading city name if city is already displayed as 【city】 prefix
   if city and city ~= "" then
     local escaped = city:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%1")
-    local noCity = clean:gsub("^" .. escaped .. "[·%s:：%-]*", "")
-    if noCity ~= "" then clean = noCity end
+    local tail = clean:match("^" .. escaped .. "(.*)$")
+    if tail and tail ~= "" then
+      while true do
+        local nextTail = tail:gsub("^%s+", ""):gsub("^·", ""):gsub("^：", ""):gsub("^:", ""):gsub("^%-", "")
+        if nextTail == tail then break end
+        tail = nextTail
+      end
+      if tail ~= "" then clean = tail end
+    end
   end
   return clean
 end

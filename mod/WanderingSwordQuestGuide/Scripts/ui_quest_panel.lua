@@ -997,7 +997,7 @@ local function updateTriggerableUI(evalSnap, questDB)
   end
 
   -- Update single-line stage header & compact toolbar toggles
-  local stageClean = (evalSnap.mainProg.summary or ""):gsub("[（(][^）)]*[）)]", "")
+  local stageClean = Utils.stripParenthetical(evalSnap.mainProg.summary or "")
   local stageStr
   if QuestPanelUI.isGamepad then
     local stageShort = Utils.escapeRich(Utils.utf8Trunc(stageClean, 11))

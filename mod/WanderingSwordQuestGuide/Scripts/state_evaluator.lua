@@ -681,9 +681,19 @@ end
 
 local function shortChapterName(label)
   if not label or label == "" then return "" end
-  local head = label:match("^(第[^·（(]+)")
-  if head and head ~= "" then return head end
-  return (label:gsub("[（(][^）)]*[）)]", "")):gsub("%s+$", "")
+  if label:sub(1, 3) == "第" then
+    local sepIdx = nil
+    for _, sep in ipairs({ "·", "（", "(" }) do
+      local idx = label:find(sep, 4, true)
+      if idx and (not sepIdx or idx < sepIdx) then
+        sepIdx = idx
+      end
+    end
+    if sepIdx and sepIdx > 4 then
+      return label:sub(1, sepIdx - 1)
+    end
+  end
+  return Utils.stripParenthetical(label)
 end
 
 -- Build concise, uncluttered RichText blocks (used both in "可触发" detail cards and compact native RTXT_DESC)
@@ -693,7 +703,7 @@ function Evaluator.buildRichSections(entry, ev, questDB, compact)
   -- 1. Metadata & Warnings (compact hierarchy: Chapter · Location · NPC)
   local headerParts = {}
   local metaPieces = {}
-  local chStr = compact and shortChapterName(entry.chapter_label) or (entry.chapter_label or ""):gsub("[（(][^）)]*[）)]", "")
+  local chStr = compact and shortChapterName(entry.chapter_label) or Utils.stripParenthetical(entry.chapter_label)
   if chStr ~= "" then metaPieces[#metaPieces + 1] = Utils.escapeRich(chStr) end
 
   local city = Utils.escapeRich(entry.city or "")

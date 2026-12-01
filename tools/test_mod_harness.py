@@ -750,6 +750,30 @@ def run_harness():
       SIM.questSteps[ca.qid] = 4
     end
 
+    -- Verify every single chapter summary & all 341 guide entries produce strict valid UTF-8 with zero byte-class corruption
+    local Utils = require("utils")
+    for _, chObj in ipairs(Evaluator.CHAPTERS) do
+      local strippedCh = Utils.stripParenthetical(chObj.name)
+      assert(strippedCh ~= "" and utf8.len(strippedCh) ~= nil, "Invalid UTF-8 in stripped chapter: " .. tostring(chObj.name))
+    end
+    for _, e in ipairs(QuestDB.allEntries) do
+      local cleanT = Utils.cleanTitle(e.title or "", e.city or "")
+      assert(utf8.len(cleanT) ~= nil, "Invalid UTF-8 in cleanTitle for " .. tostring(e.id))
+      for _, compactFlag in ipairs({ false, true }) do
+        local sec = Evaluator.buildRichSections(e, { status = "ready", reqLines = {} }, QuestDB, compactFlag)
+        for _, blkName in ipairs({ "overviewBlock", "condBlock", "stepBlock", "rewardBlock" }) do
+          local blk = sec[blkName] or ""
+          assert(utf8.len(blk) ~= nil, string.format("Invalid UTF-8 in %s.%s (compact=%s)", tostring(e.id), blkName, tostring(compactFlag)))
+        end
+      end
+    end
+    local sec11695 = Evaluator.buildRichSections(QuestDB.byId["Q_11695"], { status = "active_native", reqLines = {} }, QuestDB, false)
+    assert(sec11695.overviewBlock:find("第五章·执法弟子与南疆少林", 1, true) and not sec11695.overviewBlock:find("彝", 1, true),
+      "Q_11695 overviewBlock chapter corrupted: " .. sec11695.overviewBlock)
+    local sec12705 = Evaluator.buildRichSections(QuestDB.byId["H_12705"], { status = "ready", reqLines = {} }, QuestDB, false)
+    assert(sec12705.overviewBlock:find("第四章·传功弟子与天水祝寿", 1, true),
+      "H_12705 overviewBlock chapter corrupted: " .. sec12705.overviewBlock)
+
     -- Chapter 5 live edge-case regression check (cutoffs, unique titles, city label, max-diff gate)
     local savedSteps = {}
     for k, v in pairs(SIM.questSteps) do savedSteps[k] = v end
@@ -778,7 +802,6 @@ def run_harness():
     assert(QuestDB.byQuestId[11335].title ~= QuestDB.byQuestId[11338].title, "11335 and 11338 titles must be disambiguated")
 
     -- Test UI Title Cleaning / Single-Line Fit / Glyph Integrity / Native Gamepad Controls in Ch5!
-    local Utils = require("utils")
     local ConfigState = require("config_state")
     assert(QuestPanelUI.mode == "triggerable" or true)
     SIM.gamepadMode = false
@@ -863,6 +886,12 @@ def run_harness():
       until SIM.cxxAnimatingTicks == 0 or guard >= 6
     end
 
+    local function fireAnalog(kname, val)
+      local fn = registeredHooks["/Script/UMG.UserWidget:OnAnalogValueChanged"]
+      assert(fn, "OnAnalogValueChanged hook was not registered")
+      fn({}, {}, { get = function() return { key = kname, val = val } end })
+    end
+
     stepQuestPad() -- Native Failed tab: samples isGamepad=true & wasOnFail=true
     assert(QuestPanelUI.isGamepad == true, "QuestPanelUI did not detect gamepad mode")
     assert(QuestPanelUI.widgets.accRightTxt:GetText():ToString():find("(LB)(RB)", 1, true), "Gamepad hint missing on accBar")
@@ -882,13 +911,31 @@ def run_harness():
       assert(QuestPanelUI.selectedId == tList[2].entry.id, "DPAD DOWN did not select row 2")
       assert(QuestPanelUI.widgets.rows[2].focusImg:IsVisible(), "Selected row 2 focusImg should be visible in gamepad mode")
 
-      -- Right Stick scrolls detail pane
+      -- Right Stick scrolls detail pane (including GetInputAnalogKeyState fallback, OnAnalogValueChanged hook & end-offset clamp)
       QuestPanelUI.widgets.detailScroll:SetScrollOffset(0)
       SIM.rightStickY = -0.8
       stepQuestPad()
       local qStickOff = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
       assert(qStickOff > 0, "Right stick did not scroll detailScroll")
+      SIM.forceZeroStickState = true
+      SIM.rightStickY = -0.8
+      stepQuestPad()
+      local qFallbackOff = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
+      assert(qFallbackOff > qStickOff, "GetInputAnalogKeyState fallback for Right Stick did not scroll detailScroll")
       SIM.rightStickY = 0
+      SIM.forceZeroStickState = false
+      fireAnalog("Gamepad_RightY", -0.9)
+      stepQuestPad()
+      local qHookOff = QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0
+      assert(qHookOff > qFallbackOff, "OnAnalogValueChanged hook for Right Stick did not scroll detailScroll")
+      fireAnalog("Gamepad_RightY", 0.0)
+      stepQuestPad()
+      QuestPanelUI.widgets.detailScroll:SetScrollOffset(395.0)
+      SIM.rightStickY = -1.0
+      stepQuestPad()
+      assert((QuestPanelUI.widgets.detailScroll:GetScrollOffset() or 0) == 400.0, "QuestPanel detailScroll did not clamp to GetScrollOffsetOfEnd")
+      SIM.rightStickY = 0
+      QuestPanelUI.widgets.detailScroll:SetScrollOffset(qStickOff)
       stepQuestPad()
 
       -- D-Pad Right / Left scrolls detail pane on single-page "可触发" list
@@ -1087,12 +1134,6 @@ def run_harness():
         if cnt >= 2 and not multiCityIdx then multiCityIdx = i end
       end
 
-      local function fireAnalog(kname, val)
-        local fn = registeredHooks["/Script/UMG.UserWidget:OnAnalogValueChanged"]
-        assert(fn, "OnAnalogValueChanged hook was not registered")
-        fn({}, {}, { get = function() return { key = kname, val = val } end })
-      end
-
       if singleCityIdx then
         ConfigState.setSelectedCity(mapCities[singleCityIdx].key)
         WorldMapUI.navZone = "cities"
@@ -1102,8 +1143,9 @@ def run_harness():
         assert(WorldMapUI.navZone == "quests", "WorldMap A must enter quest list even for a 1-quest city")
         SIM.keyDown[8] = false
         stepMap()
-        assert(WorldMapUI.widgets.padHintTxt:GetText():ToString():find("十字键/左摇杆", 1, true),
-          "WorldMap 1-quest footer hint should advertise 十字键/左摇杆")
+        assert(WorldMapUI.widgets.padHintTxt:GetText():ToString():find("<Y>十字键</>滑说明", 1, true)
+          and not WorldMapUI.widgets.padHintTxt:GetText():ToString():find("摇杆", 1, true),
+          "WorldMap 1-quest footer hint should advertise D-Pad only (<Y>十字键</>滑说明)")
         WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
         SIM.keyDown[4] = true -- DOWN -> scroll smoothly on 1-quest city
         stepMap()
@@ -1177,57 +1219,35 @@ def run_harness():
       stepMap()
       assert(WorldMapUI.navZone == "quests" and WorldMapUI.selectedQuestIdx == 1, "UP/LEFT/RIGHT in quest list must stay in quest list")
       assert(ConfigState.state.selected_city_key == fixedCityKey, "LEFT/RIGHT in quest list must not switch city")
-      assert(WorldMapUI.widgets.padHintTxt:GetText():ToString():find("左右/左摇杆", 1, true), "WorldMap quests footer hint missing 左右/左摇杆 scroll hint")
+      local hintStr = WorldMapUI.widgets.padHintTxt:GetText():ToString()
+      assert(hintStr:find("<Y>左右</>滑说明", 1, true) and not hintStr:find("摇杆", 1, true),
+        "WorldMap quests footer hint should advertise D-Pad only (<Y>左右</>滑说明): " .. hintStr)
 
-      -- Right Stick MUST NOT scroll WorldMap detail (reserved for native map panning);
-      -- Left Stick + GetInputAnalogKeyState fallback + Slate OnAnalogValueChanged hook scroll smoothly!
+      -- Neither Left Stick nor Right Stick (nor OnAnalogValueChanged hook) may scroll WorldMap detail or hijack city/quest selection!
       WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
       SIM.rightStickY = -0.8
-      stepMap()
-      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0,
-        "Right stick must NOT scroll WorldMap questDetailScroll (reserved for map panning)")
-      SIM.rightStickY = 0
-      stepMap()
-
       SIM.leftStickY = -0.8
-      stepMap()
-      local wmLStick = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
-      assert(wmLStick > 0, "Left stick inside quests did not scroll questDetailScroll down")
-      SIM.leftStickY = 0
-      stepMap()
-
-      -- Verify GetInputAnalogKeyState fallback for Left Stick when GetInputAnalogStickState returns 0,0
-      SIM.forceZeroStickState = true
-      SIM.leftStickY = 0.8
-      stepMap()
-      local wmFallbackUp = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
-      assert(wmFallbackUp < wmLStick, "GetInputAnalogKeyState fallback for Left Stick did not scroll questDetailScroll up")
-      SIM.leftStickY = 0
-      SIM.forceZeroStickState = false
-      stepMap()
-
-      -- Verify Slate OnAnalogValueChanged hook fallback when PlayerController stick state stays 0,0
-      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
+      SIM.leftStickX = 0.8
       fireAnalog("Gamepad_RightY", -0.9)
-      stepMap()
-      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0,
-        "Hooked Right Stick must NOT scroll WorldMap questDetailScroll")
-      fireAnalog("Gamepad_RightY", 0.0)
       fireAnalog("Gamepad_LeftY", -0.9)
       stepMap()
-      local wmHookScroll = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
-      assert(wmHookScroll > 0, "Hooked Left Stick OnAnalogValueChanged did not scroll questDetailScroll when PlayerController returned 0")
+      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0,
+        "Left/Right Stick must NOT scroll WorldMap questDetailScroll (reserved for native map control)")
+      assert(WorldMapUI.navZone == "quests" and WorldMapUI.selectedQuestIdx == 1 and ConfigState.state.selected_city_key == fixedCityKey,
+        "Left/Right Stick must NOT hijack WorldMap city/quest selection")
+      SIM.rightStickY = 0
+      SIM.leftStickY = 0
+      SIM.leftStickX = 0
+      fireAnalog("Gamepad_RightY", 0.0)
       fireAnalog("Gamepad_LeftY", 0.0)
       stepMap()
-      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == wmHookScroll,
-        "Hooked Left Stick release (0.0) continued scrolling unexpectedly")
 
-      -- Verify GetScrollOffsetOfEnd clamp (never overshoots past 400.0)
-      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(395.0)
-      SIM.leftStickY = -1.0
+      -- Verify D-Pad RIGHT/LEFT clamps cleanly to GetScrollOffsetOfEnd() (400.0) and scrolls back to 0
+      WorldMapUI.widgets.questDetailScroll:SetScrollOffset(390.0)
+      SIM.keyDown[3] = true -- RIGHT
       stepMap()
-      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 400.0, "Gamepad.scrollBy did not clamp to GetScrollOffsetOfEnd")
-      SIM.leftStickY = 0
+      assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 400.0, "WorldMap DPAD RIGHT did not clamp to GetScrollOffsetOfEnd")
+      SIM.keyDown[3] = false
       WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
       stepMap()
 
@@ -1241,17 +1261,30 @@ def run_harness():
         if ev2Clean == "" then ev2Clean = Utils.stripCodes(testCity.entries[2].entry.title) end
         local ev2Strip = Utils.stripCodes(testCity.entries[2].entry.title)
         local detail2 = WorldMapUI.widgets.questDetailTxt:GetText():ToString()
-        assert(detail2:find(ev2Clean, 1, true), "questDetailTxt did not update to quest #2: " .. detail2)
+        assert(utf8.len(detail2) ~= nil and detail2 ~= detail1 and detail2:find(ev2Clean, 1, true),
+          "questDetailTxt did not update to quest #2 cleanly: " .. detail2)
+        assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0,
+          "Switching to quest #2 must reset questDetailScroll offset to 0")
 
-        -- Left Stick scrolls questDetailScroll on quest #2 while Right Stick does not
+        -- Left/Right Stick stay ignored on quest #2 while D-Pad RIGHT/LEFT scroll quest #2 smoothly
         SIM.rightStickY = -0.8
-        stepMap()
-        assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0, "Right stick scrolled questDetailScroll on quest #2")
-        SIM.rightStickY = 0
         SIM.leftStickY = -0.8
         stepMap()
-        assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) > 0, "Left stick did not scroll questDetailScroll on quest #2")
+        assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) == 0, "Left/Right stick scrolled questDetailScroll on quest #2")
+        SIM.rightStickY = 0
         SIM.leftStickY = 0
+        stepMap()
+        SIM.keyDown[3] = true -- RIGHT
+        stepMap()
+        local q2Down = WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0
+        assert(q2Down > 0, "D-Pad RIGHT did not scroll questDetailScroll on quest #2")
+        SIM.keyDown[3] = false
+        stepMap()
+        SIM.keyDown[1] = true -- LEFT
+        stepMap()
+        assert((WorldMapUI.widgets.questDetailScroll:GetScrollOffset() or 0) < q2Down, "D-Pad LEFT did not scroll questDetailScroll back on quest #2")
+        SIM.keyDown[1] = false
+        WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)
         stepMap()
 
         -- A in quest list toggles tracking quest #2 without truncating trackedTxt

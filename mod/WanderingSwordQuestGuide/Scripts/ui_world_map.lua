@@ -668,7 +668,7 @@ local function buildWorldMapUI(view)
         end
       end
 
-      -- Selected Quest Complete Guide Box (scrollable via Right Stick or Mouse Wheel)
+      -- Selected Quest Complete Guide Box (scrollable via D-Pad or Mouse Wheel)
       local detailOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
       local detailBg = Utils.constructWidget(view, "/Script/UMG.Image")
       local detailScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
@@ -1059,9 +1059,9 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       if WorldMapUI.navZone == "quests" then
         local numEntries = selCS and math.min(#(selCS.entries or {}), MAX_CITY_QUEST_ROWS) or 0
         if numEntries <= 1 then
-          hintStr = "<Y>十字键/左摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+          hintStr = "<Y>十字键</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
         else
-          hintStr = "<Y>上下</>选任务  <Y>左右/左摇杆</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+          hintStr = "<Y>上下</>选任务  <Y>左右</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
         end
       else
         local pageCue = (totalCities > MAX_CITY_PILLS) and "  <Y>(LB/RB)</>翻页" or ""
@@ -1166,7 +1166,7 @@ end
 -- Native 2D Gamepad Controls for World Map:
 -- "cities" mode: D-Pad navigates strictly within the 4x3 city grid, LB/RB flips city pages, A enters quest list, B closes map natively.
 -- "quests" mode: D-Pad Up/Down navigates strictly within the selected city's quest list, A tracks, B returns to "cities".
--- RS toggles sidebar collapse (leaving Y free for WanderingSword-GamepadMod teleport popup); Left Stick pans map; Right Stick scrolls detail.
+-- RS toggles sidebar collapse (leaving Y free for WanderingSword-GamepadMod teleport popup); sticks remain free for native map control; D-Pad scrolls detail.
 local function pollMapGamepad(evalSnap, questDB, activeView)
   local W = WorldMapUI.widgets
   if not W then
@@ -1244,15 +1244,8 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
   local entries = selCS and selCS.entries or {}
   local numEntries = math.min(#entries, MAX_CITY_QUEST_ROWS)
 
-  -- World Map: Right Stick stays 100% free for native map panning.
-  -- In [选任务] ("quests"), Left Stick Y smoothly scrolls the quest explanation box only.
+  -- World Map: both Left & Right Sticks stay 100% free for native map control; only D-Pad scrolls quest explanation.
   local scrollTarget = W.questDetailScroll or W.cityScroll
-  if WorldMapUI.navZone == "quests" and scrollTarget then
-    local ly = Gamepad.leftStickY()
-    if math.abs(ly) > 0.18 then
-      Gamepad.scrollBy(scrollTarget, -ly * 10.0)
-    end
-  end
 
   if WorldMapUI.navZone == "quests" and numEntries == 0 then
     WorldMapUI.navZone = "cities"
@@ -1403,6 +1396,7 @@ function WorldMapUI.reset()
   WorldMapUI.focusTrapBtn = nil
   WorldMapUI._focusDiverted = false
   clearBGuardState()
+  Utils.clearTextCache()
   Gamepad.clearCache()
 end
 
