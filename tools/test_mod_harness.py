@@ -8,6 +8,8 @@ and exercises all 7 chapters, UI clicks, hotkeys, native tab enrichment, and wor
 
 import json
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
 try:
@@ -18,7 +20,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 LIVE_MOD_DIR = Path(r"D:\GAME\Wandering Sword\Wandering_Sword\Binaries\Win64\ue4ss\Mods\WanderingSwordQuestGuide")
 _LOCAL_MOD_DIR = ROOT / "mod" / "WanderingSwordQuestGuide"
-MOD_DIR = Path(os.environ["WSQG_MOD_DIR"]) if os.environ.get("WSQG_MOD_DIR") else (LIVE_MOD_DIR if LIVE_MOD_DIR.exists() else _LOCAL_MOD_DIR)
+MOD_DIR = Path(os.environ["WSQG_MOD_DIR"]) if os.environ.get("WSQG_MOD_DIR") else (_LOCAL_MOD_DIR if _LOCAL_MOD_DIR.exists() else LIVE_MOD_DIR)
 
 
 def run_harness():
@@ -41,6 +43,11 @@ def run_harness():
       favor = { [10005] = 25, [10003] = 40, [10268] = 65 },
       team = { [10268] = true },
       items = { [10393] = 1, [10410] = 1 },
+      everItems = { [10393] = true, [10410] = true },
+      skills = {},
+      comparedNpcs = {},
+      interactedNpcs = {},
+      recruitedNpcs = { [10268] = true },
       attrs = { [1] = 35, [2] = 40 },
       dlc = { [60] = true, [63] = true },
       maxDiff = false,
@@ -129,8 +136,10 @@ def run_harness():
       HandleTabShow_Unfinished = true, HandleTabShow_Finished = true, HandleTabShow_Failed = true,
       GetQuestManager = true, GetNPCManager = true, GetItemManager = true, GetTeamManager = true,
       EnableBagUI = true,
-      GetQuestStep = true, HasQuest = true, GetFriendliness = true, CheckRequirement = true,
-      IsInFightTeam = true, GetTeamInfoById = true, GetFloatAttribute = true, GetNPCLocationMapName = true,
+      GetQuestStep = true, HasQuest = true, GetChildQuestFinishCount = true,
+      GetFriendliness = true, CheckRequirement = true,
+      IsInFightTeam = true, GetTeamInfoById = true, HasSkillById = true,
+      GetFloatAttribute = true, GetNPCLocationMapName = true,
       ForEach = true, get = true,
     }
 
@@ -380,6 +389,7 @@ def run_harness():
     local qmObj = newUObject("QuestManager", "QuestManager_1")
     rawget(qmObj, "__state")._props.GetQuestStep = function(_, qid) return SIM.questSteps[qid] or 0 end
     rawget(qmObj, "__state")._props.HasQuest = function(_, qid) return (SIM.questSteps[qid] or 0) > 0 end
+    rawget(qmObj, "__state")._props.GetChildQuestFinishCount = function(_, qid) return 0 end
 
     local nmObj = newUObject("NPCManager", "NPCManager_1")
     rawget(nmObj, "__state")._props.GetFriendliness = function(_, nid) return SIM.favor[nid] or 0 end
@@ -413,9 +423,19 @@ def run_harness():
       SIM.bagUiEnabled = (b == true)
     end
 
+    local heroTeamInfoObj = newUObject("TeamInfo", "HeroTeamInfo_0")
+    rawget(heroTeamInfoObj, "__state")._props.HasSkillById = function(_, sid) return SIM.skills[sid] == true end
+
     local qLib = newUObject("QuestFuncLib", "QuestFuncLib_Live")
     rawget(qLib, "__state")._props.GetQuestStep = function(_, qid) return SIM.questSteps[qid] or 0 end
-    rawget(qLib, "__state")._props.CheckRequirement = function(_, req)
+    rawget(qLib, "__state")._props.GetTeamInfoById = function(_, nid)
+      if nid == 0 or SIM.team[nid] then return heroTeamInfoObj end
+      return nil
+    end
+    rawget(qLib, "__state")._props.CheckRequirement = function(_, req, stateObj)
+      -- Strictly enforce 2-argument C++ UQuestFuncLib::CheckRequirement signature!
+      assert(type(req) == "table", "CheckRequirement must pass FRequirementSetting table as arg 1")
+      assert(type(stateObj) == "table", "CheckRequirement must pass FActionStateSetting table as arg 2")
       local t, id, num = req.Type, req.Id or req.ID, req.Num
       if t == 60 or t == 63 then return SIM.dlc[t] == true end
       if t == 17 then return SIM.team[id] == true end
@@ -425,6 +445,11 @@ def run_harness():
         return (SIM.questSteps[id] or 0) == 0
       end
       if t == 1 then return (SIM.items[id] or 0) >= num end
+      if t == 59 then return (SIM.everItems[id] == true) or ((SIM.items[id] or 0) > 0) end
+      if t == 52 then return SIM.skills[id] == true end
+      if t == 55 then return SIM.comparedNpcs[id] == true end
+      if t == 51 then return SIM.interactedNpcs[id] == true end
+      if t == 54 then return (SIM.recruitedNpcs[id] == true) or (SIM.team[id] == true) end
       if t == 12 then return true end
       if t == 61 then return SIM.maxDiff == true end
       return true
@@ -707,7 +732,7 @@ def run_harness():
     assert(ch5Eval(14154).status == "expired", "Sect daily 14154 should expire after 5858")
     assert(ch5Eval(17008).status == "need_prereq", "17008 must require 16055")
     assert(ch5Eval(20012).status == "future_main", "20012 must require Ch7 main step 20004")
-    assert(ch5Eval(29000).status == "unmet_cond", "29000 must require IsMaxDifficultyLevelUnlocked")
+    assert(ch5Eval(29000).status == "locked_dlc", "29000 must stay hidden (locked_dlc) until IsMaxDifficultyLevelUnlocked, got " .. tostring(ch5Eval(29000).status))
     assert(ch5Eval(11695).entry.city == "蝴蝶村" and ch5Eval(11695).status == "active_native", "11695 city/status mismatch")
     assert(QuestDB.byQuestId[11335].title ~= QuestDB.byQuestId[11338].title, "11335 and 11338 titles must be disambiguated")
 
@@ -874,6 +899,37 @@ def run_harness():
       assert(not QuestPanelUI.widgets.padAnchor:IsVisible(), "padAnchor must collapse when Prime leaves Quest tab")
       SIM.primeTabIndex = 2
       stepQuestPad()
+
+      -- Closing Prime via Start (PrimeVM:Hide() -> SIM.primeVisible = false) while on Tab 2 in triggerable must restore native visibilities!
+      pressQuestBtn(6) -- Y opens triggerable on Tab 2
+      assert(QuestPanelUI.mode == "triggerable", "Y on Tab 2 did not open triggerable")
+      SIM.primeVisible = false
+      stepQuestPad()
+      assert(QuestPanelUI.mode == "native", "PrimeVM:Hide() must exit triggerable to native mode")
+      assert(listUnf:IsVisible() and veDetail:IsVisible(), "PrimeVM:Hide() must restore native quest list & detail visibility")
+      assert(not QuestPanelUI.widgets.padAnchor:IsVisible(), "PrimeVM:Hide() must collapse padAnchor")
+      SIM.primeVisible = true
+      stepQuestPad()
+
+      -- Verify is_memo renders <Y>备忘</> without map track button, and pressing A on memo marks it read!
+      local memoEv = nil
+      for _, ev in ipairs(Evaluator.refresh(QuestDB, true).triggerableAll or {}) do
+        if ev.status == "memo" then memoEv = ev; break end
+      end
+      assert(memoEv ~= nil, "Expected at least one evergreen memo entry in Ch5")
+      pressQuestBtn(6) -- open triggerable
+      local prevFilter = ConfigState.state.filter_mode
+      ConfigState.state.filter_mode = "all"
+      ConfigState.state.hide_read = true
+      QuestPanelUI.selectedId = memoEv.entry.id
+      Evaluator.refresh(QuestDB, true)
+      stepQuestPad()
+      assert(not QuestPanelUI.widgets.btnTrackDetail:IsVisible(), "Memo entries must hide map-tracking detail toggle")
+      pressQuestBtn(8) -- A on memo marks [已阅] rather than tracking
+      assert(ConfigState.isRead(memoEv.entry.id) == true, "Pressing A on memo must toggle mark-read")
+      ConfigState.toggleRead(memoEv.entry.id) -- restore unread
+      ConfigState.state.filter_mode = prevFilter
+      pressQuestBtn(6) -- return to native
     end
 
     -- Test WorldMapUI Styling, Complete Descriptions, & Separated Cities/Quests Gamepad Flow
@@ -886,7 +942,7 @@ def run_harness():
     WorldMapUI.navZone = "cities"
     Evaluator.refresh(QuestDB, true)
     local function stepMap(dt)
-      SIM.clock = SIM.clock + (dt or 0.04)
+      SIM.clock = SIM.clock + (dt or 0.02)
       loopCallback()
     end
     local function pressMapCancelB()
@@ -1102,7 +1158,42 @@ def run_harness():
       assert(SIM.bagUiEnabled == true, "EnableBagUI(true) was not restored on tick after B release")
       assert(mapView:HasKeyboardFocus() == true, "Slate focus must be restored onto mapView upon returning to cities")
 
-      -- Re-enter "quests" & verify 2nd B cycle + Y collapse immediately restore EnableBagUI(true) + mapView focus
+      -- Per-city quest selection memory + RB/LB pagination check
+      local snapNow = Evaluator.refresh(QuestDB, true)
+      local nowCities = snapNow.sortedCities or {}
+      if #nowCities >= 2 then
+        local multiNow = nil
+        for i, cs in ipairs(nowCities) do
+          if #(cs.entries or {}) >= 2 then multiNow = cs; break end
+        end
+        if multiNow and multiNow.key == ConfigState.state.selected_city_key then
+          SIM.keyDown[8] = true -- re-enter quests on same city -> should restore selectedQuestIdx == 2!
+          stepMap()
+          SIM.keyDown[8] = false
+          stepMap()
+          assert(WorldMapUI.navZone == "quests" and WorldMapUI.selectedQuestIdx == 2,
+            "Re-entering same city must remember previous selectedQuestIdx == 2, got " .. tostring(WorldMapUI.selectedQuestIdx))
+          pressMapCancelB()
+          stepMap()
+          releaseMapCancelB()
+          stepMap()
+        end
+        -- LB/RB inside cities switches pages or first/last city cleanly
+        SIM.keyDown[10] = true -- RB
+        stepMap()
+        SIM.keyDown[10] = false
+        stepMap()
+        local afterRb = ConfigState.state.selected_city_key
+        SIM.keyDown[9] = true -- LB
+        stepMap()
+        SIM.keyDown[9] = false
+        stepMap()
+        assert(afterRb ~= "" and ConfigState.state.selected_city_key ~= "", "LB/RB in cities produced empty city key")
+      end
+
+      -- Re-enter "quests" & verify RS (14) collapse immediately restores EnableBagUI(true) + mapView focus
+      ConfigState.setSelectedCity(testCity.key)
+      stepMap()
       SIM.keyDown[8] = true
       stepMap()
       SIM.keyDown[8] = false
@@ -1124,15 +1215,15 @@ def run_harness():
       SIM.keyDown[8] = false
       stepMap()
       assert(WorldMapUI.navZone == "quests" and SIM.bagUiEnabled == false, "Failed 3rd entry into quests")
-      SIM.keyDown[6] = true -- Y collapse
+      SIM.keyDown[14] = true -- RS collapse (replaced Y so Y stays 100% free for WanderingSword-GamepadMod teleport)
       stepMap()
-      SIM.keyDown[6] = false
+      SIM.keyDown[14] = false
       stepMap()
       assert(WorldMapUI.panelCollapsed == true and WorldMapUI.navZone == "cities" and SIM.bagUiEnabled == true and mapView:HasKeyboardFocus(),
-        "Y collapse must reset navZone, restore EnableBagUI(true), and restore mapView focus")
-      SIM.keyDown[6] = true -- Y reopen
+        "RS collapse must reset navZone, restore EnableBagUI(true), and restore mapView focus")
+      SIM.keyDown[14] = true -- RS reopen
       stepMap()
-      SIM.keyDown[6] = false
+      SIM.keyDown[14] = false
       stepMap()
 
       -- Back in "cities" with B released & mapView focused, B closes World Map natively on 1st press
@@ -1162,27 +1253,42 @@ def run_harness():
       stepMap()
     end
 
-    -- Verify retire() restores EnableBagUI(true) even if currently in "quests"
+    -- Verify BOTH WorldMapUI.reset() (teleport LoadMapPreHook) and retire() restore EnableBagUI(true) even from "quests"
     SIM.keyDown[8] = true
     stepMap()
     SIM.keyDown[8] = false
     stepMap()
     assert(WorldMapUI.navZone == "cities" or SIM.bagUiEnabled == false)
+    WorldMapUI.reset()
+    assert(SIM.bagUiEnabled == true, "WorldMapUI.reset() (teleport cleanup) must restore EnableBagUI(true)")
+    stepMap()
+    SIM.keyDown[8] = true
+    stepMap()
+    SIM.keyDown[8] = false
+    stepMap()
     WorldMapUI.retire()
     assert(SIM.bagUiEnabled == true, "WorldMapUI.retire() must restore EnableBagUI(true)")
     stepMap()
     assert(WorldMapUI.navZone == "cities" and SIM.bagUiEnabled == true, "Reattached WorldMapUI must start in cities with EnableBagUI(true)")
 
-    -- Y collapses sidebar & Courier Station mode yields completely
+    -- Y (6) on WorldMap MUST be completely ignored by WorldMapUI (reserved for WanderingSword-GamepadMod teleport)
+    assert(WorldMapUI.panelCollapsed == false, "Precondition panelCollapsed == false")
     SIM.keyDown[6] = true
     stepMap()
-    assert(WorldMapUI.panelCollapsed == true, "WorldMap Y did not collapse sidebar")
+    assert(WorldMapUI.panelCollapsed == false, "WorldMap Y must NOT fold/unfold sidebar (conflicts with GamepadMod teleport)")
     SIM.keyDown[6] = false
     stepMap()
-    SIM.keyDown[6] = true
+
+    -- RS (14) collapses sidebar & Courier Station mode yields completely
+    SIM.keyDown[14] = true
     stepMap()
-    assert(WorldMapUI.panelCollapsed == false, "WorldMap Y did not reopen sidebar")
-    SIM.keyDown[6] = false
+    assert(WorldMapUI.panelCollapsed == true, "WorldMap RS did not collapse sidebar")
+    SIM.keyDown[14] = false
+    stepMap()
+    SIM.keyDown[14] = true
+    stepMap()
+    assert(WorldMapUI.panelCollapsed == false, "WorldMap RS did not reopen sidebar")
+    SIM.keyDown[14] = false
     stepMap()
 
     local cityPreStation = ConfigState.state.selected_city_key
@@ -1201,6 +1307,49 @@ def run_harness():
     local ch5MaxSnap = Evaluator.refresh(QuestDB, true)
     assert(ch5MaxSnap.byEntryId[QuestDB.byQuestId[29000].id].status == "ready", "29000 should unlock when maxDiff is true")
     SIM.maxDiff = false
+
+    -- Verify CurSaveDataItem (59) done_items & done_all_items, pool deduplication, and transitive prereq expiration!
+    SIM.everItems[100091] = true -- H_11800 done_items (even if sold/consumed from backpack!)
+    SIM.items[100091] = nil
+    SIM.everItems[10491] = true -- 五宝花蜜酒
+    SIM.everItems[10431] = true -- 暗雷惊雷
+    local itemSnap = Evaluator.refresh(QuestDB, true)
+    local h11800Ev = itemSnap.byEntryId["H_11800"]
+    assert(h11800Ev and h11800Ev.status == "done", "CurSaveDataItem(100091) must mark H_11800 done")
+    local taoyuanEv = itemSnap.byEntryId["DLG_WUJIA_TAOYUAN_BLADE"]
+    assert(taoyuanEv and taoyuanEv.status == "done", "CurSaveDataItem(10491+10431) done_all_items must mark DLG_WUJIA_TAOYUAN_BLADE done")
+    SIM.everItems[100091] = nil
+    SIM.everItems[10491] = nil
+    SIM.everItems[10431] = nil
+
+    -- Check transitive prerequisite expiration explicitly: 16105==4 expires Q_11700 -> Pass 2 expires Q_11706!
+    SIM.questSteps[16105] = 4
+    local transSnap = Evaluator.refresh(QuestDB, true)
+    assert(transSnap.byEntryId["Q_11700"].status == "expired", "Q_11700 must expire when 16105==4")
+    assert(transSnap.byEntryId["Q_11706"].status == "expired", "Transitive expiration must expire Q_11706 when Q_11700 expired, got " .. tostring(transSnap.byEntryId["Q_11706"].status))
+    SIM.questSteps[16105] = nil
+
+    -- Check StudySkill (52) & CompareWin (55) native 2-arg evaluation
+    local Bridge = require("game_bridge")
+    SIM.skills[101] = true
+    SIM.comparedNpcs[10038] = true
+    Bridge.beginSnapshot()
+    assert(Bridge.hasLearnedSkill(101) == true, "StudySkill(52) must return true when learned")
+    assert(Bridge.hasLearnedSkill(99999) == false, "StudySkill(52) must return false when unlearned")
+    assert(Bridge.hasDefeatedNPC(10038) == true, "CompareWin(55) must return true when defeated")
+    assert(Bridge.hasDefeatedNPC(10039) == false, "CompareWin(55) must return false when undefeated")
+    SIM.skills[101] = nil
+    SIM.comparedNpcs[10038] = nil
+
+    -- Check repeatable food pool deduplication (民以食为天 11335..11338) in Ch5 when all curStep == 0
+    local foodShown = 0
+    for _, fqid in ipairs({ 11335, 11336, 11337, 11338 }) do
+      local fe = QuestDB.byQuestId[fqid]
+      local fev = fe and itemSnap.byEntryId[fe.id]
+      if fev and fev.status == "ready" then foodShown = foodShown + 1 end
+    end
+    assert(foodShown <= 1, "Repeatable pool 民以食为天 showed multiple variants at once: " .. tostring(foodShown))
+
     SIM.questSteps = savedSteps
 
     -- Test hot-reload retirement cleanup (no leftover WSQG_* widgets)
@@ -1227,7 +1376,17 @@ def run_harness():
     prev_st = user_st.read_text(encoding="utf-8") if user_st.exists() else None
 
     fn = lua.eval(f"function(modDir) {harness_lua} end")
-    res = fn(str(MOD_DIR).replace("\\", "/"))
+    # Lua C fopen cannot open non-ASCII Windows paths; stage a clean ASCII copy if MOD_DIR has non-ASCII chars.
+    if str(MOD_DIR).isascii():
+        res = fn(str(MOD_DIR).replace("\\", "/"))
+    else:
+        with tempfile.TemporaryDirectory(prefix="wsqg_test_") as tmp_root:
+            staged = Path(tmp_root) / "WanderingSwordQuestGuide"
+            shutil.copytree(MOD_DIR / "Scripts", staged / "Scripts")
+            (staged / "Data").mkdir(parents=True, exist_ok=True)
+            if user_st.exists():
+                shutil.copy2(user_st, staged / "Data" / "user_state.lua")
+            res = fn(str(staged).replace("\\", "/"))
     print("=== LUA 5.4 STRICT UE4SS HARNESS PASSED ===")
     for k in ["totalEntries", "detailTitle1", "ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7"]:
         print(f"  {k}: {res[k]}")

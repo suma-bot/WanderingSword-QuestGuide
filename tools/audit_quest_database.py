@@ -10,6 +10,8 @@ Comprehensive Integrity Auditor for WanderingSwordQuestGuide:
 
 import hashlib
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 try:
@@ -48,8 +50,7 @@ def main():
     }
 
     lua = lupa_mod.LuaRuntime(unpack_returned_tuples=True)
-    mod_path_ascii = str(LIVE_MOD).replace("\\", "/")
-
+    target_mod_dir = WS_MOD
     audit_lua = r"""
     function(modDir)
       package.path = modDir .. "/Scripts/?.lua;" .. package.path
@@ -61,11 +62,14 @@ def main():
       local entries = {}
       local badCities = {}
       for idx, e in ipairs(QuestDB.allEntries) do
-        local cNode = CityNodes.resolve(e.city)
-        if not cNode then
-          badCities[#badCities + 1] = e.id .. ":city=" .. tostring(e.city)
-        elseif cNode.x < 0 or cNode.x > 1920 or cNode.y < 0 or cNode.y > 1080 then
-          badCities[#badCities + 1] = e.id .. ":oob=" .. tostring(e.city)
+        local hasCity = (e.city ~= nil and e.city ~= "")
+        if hasCity or not e.is_memo then
+          local cNode = CityNodes.resolve(e.city)
+          if not cNode then
+            badCities[#badCities + 1] = e.id .. ":city=" .. tostring(e.city)
+          elseif cNode.x < 0 or cNode.x > 1920 or cNode.y < 0 or cNode.y > 1080 then
+            badCities[#badCities + 1] = e.id .. ":oob=" .. tostring(e.city)
+          end
         end
         if e.cities then
           for i = 1, #e.cities do
@@ -81,7 +85,14 @@ def main():
     end
     """
     fn = lua.eval(audit_lua)
-    lua_entries, lua_bad_cities = fn(mod_path_ascii)
+    with tempfile.TemporaryDirectory(prefix="wsqg_audit_") as tmp_root:
+        if str(target_mod_dir).isascii():
+            mod_path_ascii = str(target_mod_dir).replace("\\", "/")
+        else:
+            staged = Path(tmp_root) / "WanderingSwordQuestGuide"
+            shutil.copytree(target_mod_dir / "Scripts", staged / "Scripts")
+            mod_path_ascii = str(staged).replace("\\", "/")
+        lua_entries, lua_bad_cities = fn(mod_path_ascii)
 
     bad_cities = [ lua_bad_cities[i] for i in lua_bad_cities ]
     assert len(bad_cities) == 0, f"Unresolved or OOB cities found: {bad_cities}"
@@ -112,34 +123,68 @@ def main():
         if e["mutex_text"]:
             with_mutex += 1
 
-        if not e["title"] or not e["city"] or not e["steps_guide"] or len(e["steps_guide"]) == 0:
+        is_memo = bool(e["is_memo"])
+        if not e["title"] or (not e["city"] and not is_memo) or not e["steps_guide"] or len(e["steps_guide"]) == 0:
             missing_fields.append(eid)
 
-        # Check all requirement ID references
-        for list_name in ("main_gates", "cutoff_reqs", "prereq_reqs", "cond_reqs"):
-            rlist = e[list_name]
+        # Check all requirement ID references (including any_trigger_reqs & any_main_gates branches)
+        def check_req_list(rlist, label):
             if not rlist:
-                continue
+                return
             for j in range(1, len(rlist) + 1):
                 r = rlist[j]
                 rt = int(r["type"])
                 rid = int(r["id"])
                 if rt in (4, 10, 11, 58) and rid not in valid_quest_ids:
-                    bad_req_refs.append(f"{eid}:{list_name}:QuestId={rid}")
-                elif rt in (6, 14, 17, 54) and rid not in valid_npc_ids:
-                    bad_req_refs.append(f"{eid}:{list_name}:NPCId={rid}")
-                elif rt in (1, 15) and rid not in valid_item_ids:
-                    bad_req_refs.append(f"{eid}:{list_name}:ItemId={rid}")
+                    bad_req_refs.append(f"{eid}:{label}:QuestId={rid}")
+                elif rt in (6, 14, 17, 51, 54, 55) and rid not in valid_npc_ids:
+                    bad_req_refs.append(f"{eid}:{label}:NPCId={rid}")
+                elif rt in (1, 15, 59) and rid not in valid_item_ids:
+                    bad_req_refs.append(f"{eid}:{label}:ItemId={rid}")
                 elif rt in (5, 50, 52, 65) and rid not in valid_skill_ids:
-                    bad_req_refs.append(f"{eid}:{list_name}:SkillId={rid}")
-                elif rt == 8 and rid not in valid_guild_ids:
-                    bad_req_refs.append(f"{eid}:{list_name}:GuildId={rid}")
+                    bad_req_refs.append(f"{eid}:{label}:SkillId={rid}")
+                elif rt in (7, 8) and rid not in valid_guild_ids:
+                    bad_req_refs.append(f"{eid}:{label}:GuildId={rid}")
 
-        if e["done_quests"]:
-            for j in range(1, len(e["done_quests"]) + 1):
-                dqid = int(e["done_quests"][j])
-                if dqid > 0 and dqid not in valid_quest_ids:
-                    bad_req_refs.append(f"{eid}:done_quests:QuestId={dqid}")
+        for list_name in ("main_gates", "cutoff_reqs", "prereq_reqs", "cond_reqs"):
+            check_req_list(e[list_name], list_name)
+
+        for branch_list_name in ("any_main_gates", "any_trigger_reqs"):
+            blist = e[branch_list_name]
+            if blist:
+                for b_idx in range(1, len(blist) + 1):
+                    first = blist[b_idx]
+                    if first and first[1] is not None and not isinstance(first["type"], (int, str)):
+                        check_req_list(first, f"{branch_list_name}[{b_idx}]")
+                    elif first and first["type"] is not None:
+                        check_req_list(blist, branch_list_name)
+                        break
+
+        for q_field in ("done_quests", "done_all_quests", "done_when_has_quest", "fail_quests"):
+            if e[q_field]:
+                for j in range(1, len(e[q_field]) + 1):
+                    dqid = int(e[q_field][j])
+                    if dqid > 0 and dqid not in valid_quest_ids:
+                        bad_req_refs.append(f"{eid}:{q_field}:QuestId={dqid}")
+
+        for i_field in ("done_items", "done_all_items"):
+            if e[i_field]:
+                for j in range(1, len(e[i_field]) + 1):
+                    iid = int(e[i_field][j])
+                    if iid > 0 and iid not in valid_item_ids:
+                        bad_req_refs.append(f"{eid}:{i_field}:ItemId={iid}")
+
+        if e["done_skills"]:
+            for j in range(1, len(e["done_skills"]) + 1):
+                sid = int(e["done_skills"][j])
+                if sid > 0 and sid not in valid_skill_ids:
+                    bad_req_refs.append(f"{eid}:done_skills:SkillId={sid}")
+
+        if e["done_compare_npcs"]:
+            for j in range(1, len(e["done_compare_npcs"]) + 1):
+                nid = int(e["done_compare_npcs"][j])
+                if nid > 0 and nid not in valid_npc_ids:
+                    bad_req_refs.append(f"{eid}:done_compare_npcs:NPCId={nid}")
 
     missing_side = sorted(expected_side_qids - found_side_qids)
 
@@ -158,16 +203,20 @@ def main():
     assert len(missing_fields) == 0, f"Entries missing core fields: {missing_fields}"
     assert len(bad_req_refs) == 0, f"Invalid engine ID references: {bad_req_refs}"
 
-    # Verify Script file sync between WS_MOD and LIVE_MOD
+    # Verify UTF-8 without BOM & Script file sync between WS_MOD and LIVE_MOD
     ws_scripts = sorted((WS_MOD / "Scripts").rglob("*.lua"))
-    mismatched = []
-    for sp in ws_scripts:
-        rel = sp.relative_to(WS_MOD)
-        lp = LIVE_MOD / rel
-        if not lp.exists() or sha256_file(sp) != sha256_file(lp):
-            mismatched.append(str(rel))
+    bom_files = [str(sp.relative_to(WS_MOD)) for sp in ws_scripts if sp.read_bytes().startswith(b"\xef\xbb\xbf")]
+    assert len(bom_files) == 0, f"UTF-8 BOM detected in Lua files (forbidden for UE4SS): {bom_files}"
 
-    print(f"  Lua Script Files Verified     : {len(ws_scripts)} (sync mismatches={mismatched})")
+    mismatched = []
+    if LIVE_MOD.exists():
+        for sp in ws_scripts:
+            rel = sp.relative_to(WS_MOD)
+            lp = LIVE_MOD / rel
+            if not lp.exists() or sha256_file(sp) != sha256_file(lp):
+                mismatched.append(str(rel))
+
+    print(f"  Lua Script Files Verified     : {len(ws_scripts)} (bom={bom_files}, sync mismatches={mismatched})")
     assert len(mismatched) == 0, f"Sync mismatch between workspace and live mod: {mismatched}"
     print("=== ALL AUDIT CHECKS 100% PASSED! ===")
 
