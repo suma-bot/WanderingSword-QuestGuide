@@ -1086,6 +1086,8 @@ def run_harness():
     local citiesHint = WorldMapUI.widgets.padHintTxt:GetText():ToString()
     assert(not citiesHint:find("LB", 1, true) and not citiesHint:find("RB", 1, true),
       "WorldMap cities footer hint must NOT advertise removed LB/RB: " .. citiesHint)
+    assert(Utils.utf8Len((citiesHint:gsub("<[^>]+>", ""))) <= 26,
+      "WorldMap cities footer hint too long to fit single line: " .. citiesHint)
     assert((WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) >= 350 and (WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) <= 360,
       "trackedTxt WrapTextAt out of bounds")
     assert((WorldMapUI.widgets.trackedTxt.MinDesiredWidth or 0) >= 350, "trackedTxt MinDesiredWidth too narrow")
@@ -1258,6 +1260,8 @@ def run_harness():
       local hintStr = WorldMapUI.widgets.padHintTxt:GetText():ToString()
       assert(hintStr:find("<Y>左右</>滑说明", 1, true) and not hintStr:find("摇杆", 1, true),
         "WorldMap quests footer hint should advertise D-Pad only (<Y>左右</>滑说明): " .. hintStr)
+      assert(Utils.utf8Len((hintStr:gsub("<[^>]+>", ""))) <= 26,
+        "WorldMap quests footer hint too long to fit single line: " .. hintStr)
 
       -- Neither Left Stick nor Right Stick (nor OnAnalogValueChanged hook) may scroll WorldMap detail or hijack city/quest selection!
       WorldMapUI.widgets.questDetailScroll:SetScrollOffset(0)

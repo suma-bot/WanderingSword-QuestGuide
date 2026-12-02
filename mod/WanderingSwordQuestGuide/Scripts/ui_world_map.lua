@@ -600,10 +600,10 @@ local function buildWorldMapUI(view)
         end
       end
 
-      -- Selected City & Key NPC Header (fixed 48px slot so 1-line vs 2-line NPC wrap never shifts below)
+      -- Selected City & Key NPC Header (fixed 60px slot fits 2 RichTextStyle-14 lines cleanly without clipping NPC row)
       local selCityTxt = Utils.createRichText(view, "RichTextStyle-14", 372.0, true, 372.0, 0)
       if selCityTxt then
-        local selCityBox = makeFixedBox(view, 376.0, 48.0, selCityTxt)
+        local selCityBox = makeFixedBox(view, 376.0, 60.0, selCityTxt)
         if selCityBox then pcall(function() Utils.clipBounds(selCityBox) end) end
         local ss = cardVBox:AddChildToVerticalBox(selCityBox or selCityTxt)
         if ss and ss:IsValid() then
@@ -684,7 +684,7 @@ local function buildWorldMapUI(view)
         if sb2 and sb2:IsValid() then
           pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(2); sb2:SetPadding({ Left = 10, Top = 4, Right = 10, Bottom = 4 }) end)
         end
-        local trkWrap = makeFixedBox(view, 376.0, 64.0, trkOverlay)
+        local trkWrap = makeFixedBox(view, 376.0, 70.0, trkOverlay)
         if trkWrap then pcall(function() Utils.clipBounds(trkWrap) end) end
         local targetTrkNode = trkWrap or trkOverlay
         local st = cardVBox:AddChildToVerticalBox(targetTrkNode)
@@ -740,7 +740,7 @@ local function buildWorldMapUI(view)
         local detailBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if detailBox then
           pcall(function()
-            detailBox:SetHeightOverride(250.0)
+            detailBox:SetHeightOverride(232.0)
             detailBox:SetWidthOverride(376.0)
             Utils.clipBounds(detailBox)
           end)
@@ -756,10 +756,10 @@ local function buildWorldMapUI(view)
         W.questDetailTxt = questDetailTxt
       end
 
-      -- Single-Line Controller Legend Footer (strictly clipped inside 376x30 above bottom ink border)
+      -- Single-Line Controller Legend Footer (strictly inside 376x36 above bottom ink border)
       local padHintTxt = Utils.createRichText(view, "RichTextStyle-12", 372.0, true, 372.0, 0)
       if padHintTxt then
-        local padHintBox = makeFixedBox(view, 376.0, 30.0, padHintTxt)
+        local padHintBox = makeFixedBox(view, 376.0, 36.0, padHintTxt)
         if padHintBox then pcall(function() Utils.clipBounds(padHintBox) end) end
         local targetHintNode = padHintBox or padHintTxt
         pcall(function()
@@ -1021,10 +1021,10 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
     local headStr = string.format("<Y>%s</>   %s%s", Utils.escapeRich(selCS.node.name), table.concat(statParts, " · "), questFocusTag)
     if #selCS.keyNPCList > 0 then
       local cleanNpcs = {}
-      for idx = 1, math.min(4, #selCS.keyNPCList) do
-        cleanNpcs[#cleanNpcs + 1] = Utils.escapeRich(Utils.stripCodes(selCS.keyNPCList[idx]))
+      for idx = 1, math.min(3, #selCS.keyNPCList) do
+        cleanNpcs[#cleanNpcs + 1] = Utils.stripCodes(selCS.keyNPCList[idx])
       end
-      headStr = headStr .. "\nNPC：" .. table.concat(cleanNpcs, "、")
+      headStr = headStr .. "\nNPC：" .. Utils.escapeRich(Utils.utf8Trunc(table.concat(cleanNpcs, "、"), 17))
     end
     Utils.setRichText(W.selCityTxt, headStr)
 
@@ -1112,12 +1112,12 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       if WorldMapUI.navZone == "quests" then
         local numEntries = selCS and math.min(#(selCS.entries or {}), MAX_CITY_QUEST_ROWS) or 0
         if numEntries <= 1 then
-          hintStr = "<Y>十字键</>滑说明 <Y>A</>追踪 <Y>B</>回城 <Y>RS</>收起"
+          hintStr = "<Y>十字键</>滑说明  <Y>A</>追踪  <Y>B</>返  <Y>RS</>折"
         else
-          hintStr = "<Y>上下</>选 <Y>左右</>滑说明 <Y>A</>追踪 <Y>B</>返 <Y>RS</>收"
+          hintStr = "<Y>上下</>选  <Y>左右</>滑说明  <Y>A</>追  <Y>B</>返  <Y>RS</>折"
         end
       else
-        hintStr = "<Y>十字键</>选城 <Y>A</>进任务 <Y>X</>过滤 <Y>RS</>收起 <Y>B</>关"
+        hintStr = "<Y>十字键</>选城  <Y>A</>任务  <Y>X</>筛  <Y>RS</>折  <Y>B</>关"
       end
       Utils.setRichText(W.padHintTxt, hintStr)
       pcall(function()
