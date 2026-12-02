@@ -417,6 +417,7 @@ local function buildWorldMapUI(view)
   local W = {
     pins = {},
     cityPills = {},
+    cityGridRows = {},
     questRows = {},
   }
 
@@ -506,7 +507,7 @@ local function buildWorldMapUI(view)
         pcall(function()
           sBody:SetHorizontalAlignment(0)
           sBody:SetVerticalAlignment(0)
-          sBody:SetPadding({ Left = 14.0, Top = 12.0, Right = 14.0, Bottom = 12.0 })
+          sBody:SetPadding({ Left = 16.0, Top = 14.0, Right = 16.0, Bottom = 18.0 })
         end)
       end
       setContent(cardWrap, cardOverlay)
@@ -540,17 +541,17 @@ local function buildWorldMapUI(view)
         local h3 = dirHeaderHBox:AddChildToHorizontalBox(wNext.root)
         if h3 and h3:IsValid() then pcall(function() h3:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 }); h3:SetVerticalAlignment(2) end) end
 
-        local dirHeaderWrap = makeFixedBox(view, 380.0, 32.0, dirHeaderHBox)
+        local dirHeaderWrap = makeFixedBox(view, 376.0, 32.0, dirHeaderHBox)
         local sd = cardVBox:AddChildToVerticalBox(dirHeaderWrap or dirHeaderHBox)
         if sd and sd:IsValid() then
-          pcall(function() sd:SetHorizontalAlignment(0); sd:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 6 }) end)
+          pcall(function() sd:SetHorizontalAlignment(0); sd:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 4 }) end)
         end
         W.dirTitleTxt = dirTitleTxt
-        W.btnCityPrev, W.txtCityPrev = wPrev.btn, wPrev.txt
-        W.btnCityNext, W.txtCityNext = wNext.btn, wNext.txt
+        W.boxCityPrev, W.btnCityPrev, W.txtCityPrev = wPrev.root, wPrev.btn, wPrev.txt
+        W.boxCityNext, W.btnCityNext, W.txtCityNext = wNext.root, wNext.btn, wNext.txt
       end
 
-      -- Aligned Fixed-Height 4x3 Grid of Native Station City Plates (380x160 fixed wrapper + VIS_HIDDEN empty slots)
+      -- Aligned Compact 4x3 Grid of Native Station City Plates (376px wide; adapts to active row count 1..4 so zero blank voids!)
       local cityGridVBox = Utils.constructWidget(view, "/Script/UMG.VerticalBox")
       local gridHost = cityGridVBox or cardVBox
       for r = 1, 4 do
@@ -560,14 +561,15 @@ local function buildWorldMapUI(view)
           if sr and sr:IsValid() then
             pcall(function() sr:SetHorizontalAlignment(0); sr:SetPadding({ Left = 0, Top = 1, Right = 0, Bottom = 5 }) end)
           end
+          W.cityGridRows[r] = rowHBox
           for c = 1, 3 do
             local idx = (r - 1) * 3 + c
-            local wp = makeOverlayBtn(view, "城市", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 122, 34, 2, 4, 2, 0)
+            local wp = makeOverlayBtn(view, "城市", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 120, 32, 2, 4, 2, 0)
             if wp then
               pcall(function() wp.root:SetVisibility(Utils.VIS_HIDDEN) end)
               local hc = rowHBox:AddChildToHorizontalBox(wp.root)
               if hc and hc:IsValid() then
-                pcall(function() hc:SetPadding({ Left = 0, Top = 0, Right = (c < 3) and 7 or 0, Bottom = 0 }) end)
+                pcall(function() hc:SetPadding({ Left = 0, Top = 0, Right = (c < 3) and 8 or 0, Bottom = 0 }) end)
               end
               W.cityPills[idx] = {
                 root = wp.root,
@@ -581,8 +583,9 @@ local function buildWorldMapUI(view)
         end
       end
       if cityGridVBox then
-        local cityGridWrap = makeFixedBox(view, 380.0, 160.0, cityGridVBox)
+        local cityGridWrap = makeFixedBox(view, 376.0, 152.0, cityGridVBox)
         if cityGridWrap then pcall(function() Utils.clipBounds(cityGridWrap) end) end
+        W.cityGridWrap = cityGridWrap
         local sg = cardVBox:AddChildToVerticalBox(cityGridWrap or cityGridVBox)
         if sg and sg:IsValid() then
           pcall(function() sg:SetHorizontalAlignment(0) end)
@@ -593,23 +596,23 @@ local function buildWorldMapUI(view)
       if divMid then
         local sdMid = cardVBox:AddChildToVerticalBox(divMid)
         if sdMid and sdMid:IsValid() then
-          pcall(function() sdMid:SetHorizontalAlignment(0); sdMid:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 6 }) end)
+          pcall(function() sdMid:SetHorizontalAlignment(0); sdMid:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 4 }) end)
         end
       end
 
-      -- Selected City & Key NPC Header (fixed 54px slot so 1-line vs 2-line NPC wrap never shifts below)
-      local selCityTxt = Utils.createRichText(view, "RichTextStyle-14", 376.0, true, 376.0, 0)
+      -- Selected City & Key NPC Header (fixed 48px slot so 1-line vs 2-line NPC wrap never shifts below)
+      local selCityTxt = Utils.createRichText(view, "RichTextStyle-14", 372.0, true, 372.0, 0)
       if selCityTxt then
-        local selCityBox = makeFixedBox(view, 380.0, 54.0, selCityTxt)
+        local selCityBox = makeFixedBox(view, 376.0, 48.0, selCityTxt)
         if selCityBox then pcall(function() Utils.clipBounds(selCityBox) end) end
         local ss = cardVBox:AddChildToVerticalBox(selCityBox or selCityTxt)
         if ss and ss:IsValid() then
-          pcall(function() ss:SetHorizontalAlignment(0); ss:SetPadding({ Left = 2, Top = 0, Right = 2, Bottom = 4 }) end)
+          pcall(function() ss:SetHorizontalAlignment(0); ss:SetPadding({ Left = 2, Top = 0, Right = 2, Bottom = 2 }) end)
         end
         W.selCityTxt = selCityTxt
       end
 
-      -- Fixed-Height ScrollBox of Full-Width City Quest Rows (380x140 constant height -> layout stays stationary across cities)
+      -- Fixed-Height ScrollBox of Full-Width City Quest Rows (376x88 compact height -> minimal whitespace, zero jumping)
       local cityScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
       local cityQuestVBox = Utils.constructWidget(view, "/Script/UMG.VerticalBox")
       if cityScroll and cityQuestVBox then
@@ -620,7 +623,7 @@ local function buildWorldMapUI(view)
         W.cityScroll = cityScroll
         local sBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if sBox then
-          pcall(function() sBox:SetHeightOverride(140.0); sBox:SetWidthOverride(380.0); Utils.clipBounds(sBox) end)
+          pcall(function() sBox:SetHeightOverride(88.0); sBox:SetWidthOverride(376.0); Utils.clipBounds(sBox) end)
           setContent(sBox, cityScroll)
           local sv = cardVBox:AddChildToVerticalBox(sBox)
           if sv and sv:IsValid() then pcall(function() sv:SetHorizontalAlignment(0) end) end
@@ -630,20 +633,20 @@ local function buildWorldMapUI(view)
         end
 
         for i = 1, MAX_CITY_QUEST_ROWS do
-          local wq = makeOverlayBtn(view, "", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 364, nil, 1, 10, 6, 340.0)
+          local wq = makeOverlayBtn(view, "", "RichTextStyle-12", TEX_STATION_ROW, TEX_STATION_SEL, 358, nil, 1, 10, 5, 334.0)
           if wq and wq.txt then
             pcall(function()
-              wq.txt.WrapTextAt = 340.0
+              wq.txt.WrapTextAt = 334.0
               wq.txt:SetAutoWrapText(true)
               wq.root:SetVisibility(Utils.VIS_COLLAPSED)
             end)
-            pcall(function() wq.txt.MinDesiredWidth = 340.0 end)
-            pcall(function() wq.txt:SetMinDesiredWidth(340.0) end)
+            pcall(function() wq.txt.MinDesiredWidth = 334.0 end)
+            pcall(function() wq.txt:SetMinDesiredWidth(334.0) end)
             pcall(function() wq.txt.Justification = 0 end)
             pcall(function() wq.txt:SetJustification(0) end)
             local sq = cityQuestVBox:AddChildToVerticalBox(wq.root)
             if sq and sq:IsValid() then
-              pcall(function() sq:SetHorizontalAlignment(0); sq:SetPadding({ Left = 0, Top = 1, Right = 0, Bottom = 4 }) end)
+              pcall(function() sq:SetHorizontalAlignment(0); sq:SetPadding({ Left = 0, Top = 1, Right = 0, Bottom = 3 }) end)
             end
             W.questRows[i] = {
               root = wq.root,
@@ -660,14 +663,14 @@ local function buildWorldMapUI(view)
       if divPostList then
         local sdPost = cardVBox:AddChildToVerticalBox(divPostList)
         if sdPost and sdPost:IsValid() then
-          pcall(function() sdPost:SetHorizontalAlignment(0); sdPost:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 6 }) end)
+          pcall(function() sdPost:SetHorizontalAlignment(0); sdPost:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 4 }) end)
         end
       end
 
       -- 2) Fixed-Height Target & Tracked Banner Strip (目标 -> 追踪; ALWAYS visible even when nothing is tracked)
       local trkOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
       local trkBg = Utils.constructWidget(view, "/Script/UMG.Image")
-      local trackedTxt = Utils.createRichText(view, "RichTextStyle-12", 358.0, true, 358.0, 0)
+      local trackedTxt = Utils.createRichText(view, "RichTextStyle-12", 352.0, true, 352.0, 0)
       if trkOverlay and trkBg and trackedTxt then
         local texBar = Utils.findAsset(TEX_STEP_BG)
         pcall(function()
@@ -679,20 +682,20 @@ local function buildWorldMapUI(view)
         if sb1 and sb1:IsValid() then pcall(function() sb1:SetHorizontalAlignment(0); sb1:SetVerticalAlignment(0) end) end
         local sb2 = trkOverlay:AddChildToOverlay(trackedTxt)
         if sb2 and sb2:IsValid() then
-          pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(2); sb2:SetPadding({ Left = 10, Top = 6, Right = 10, Bottom = 6 }) end)
+          pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(2); sb2:SetPadding({ Left = 10, Top = 4, Right = 10, Bottom = 4 }) end)
         end
-        local trkWrap = makeFixedBox(view, 380.0, 76.0, trkOverlay)
+        local trkWrap = makeFixedBox(view, 376.0, 64.0, trkOverlay)
         if trkWrap then pcall(function() Utils.clipBounds(trkWrap) end) end
         local targetTrkNode = trkWrap or trkOverlay
         local st = cardVBox:AddChildToVerticalBox(targetTrkNode)
         if st and st:IsValid() then
-          pcall(function() st:SetHorizontalAlignment(0); st:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 6 }) end)
+          pcall(function() st:SetHorizontalAlignment(0); st:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 5 }) end)
         end
         W.trackedBox = targetTrkNode
         W.trackedTxt = trackedTxt
       end
 
-      -- 3) Fixed-Height Quest Explanation Box (说明; stays constant 380x205 with empty content when nothing is selected)
+      -- 3) Expanded Fixed-Height Quest Explanation Box (说明; 376x250 clipped box with empty content when nothing is selected)
       local detailOverlay = Utils.constructWidget(view, "/Script/UMG.Overlay")
       local detailBg = Utils.constructWidget(view, "/Script/UMG.Image")
       local detailScroll = Utils.constructWidget(view, "/Script/UMG.ScrollBox")
@@ -702,7 +705,7 @@ local function buildWorldMapUI(view)
           detailScroll:SetScrollBarVisibility(0)
         end)
       end
-      local questDetailTxt = Utils.createRichText(view, "RichTextStyle-12", 356.0, true, 356.0, 0)
+      local questDetailTxt = Utils.createRichText(view, "RichTextStyle-12", 334.0, true, 334.0, 0)
       if detailOverlay and detailScroll and questDetailTxt then
         if detailBg then
           local texDetail = Utils.findAsset("/Game/JH/JHNeoUI/UIAssets/Prime/Quest/renwu05_miaoshuwenzidi.renwu05_miaoshuwenzidi")
@@ -721,7 +724,7 @@ local function buildWorldMapUI(view)
         if detailInnerVBox then
           local dts = detailInnerVBox:AddChildToVerticalBox(questDetailTxt)
           if dts and dts:IsValid() then
-            pcall(function() dts:SetHorizontalAlignment(0); dts:SetPadding({ Left = 10, Top = 7, Right = 10, Bottom = 7 }) end)
+            pcall(function() dts:SetHorizontalAlignment(0); dts:SetPadding({ Left = 10, Top = 6, Right = 14, Bottom = 8 }) end)
           end
           local dsSlot = detailScroll:AddChild(detailInnerVBox)
           if dsSlot and dsSlot:IsValid() then pcall(function() dsSlot:SetHorizontalAlignment(0) end) end
@@ -733,17 +736,18 @@ local function buildWorldMapUI(view)
         if sb2 and sb2:IsValid() then
           pcall(function() sb2:SetHorizontalAlignment(0); sb2:SetVerticalAlignment(0) end)
         end
+        pcall(function() Utils.clipBounds(detailOverlay) end)
         local detailBox = Utils.constructWidget(view, "/Script/UMG.SizeBox")
         if detailBox then
           pcall(function()
-            detailBox:SetHeightOverride(205.0)
-            detailBox:SetWidthOverride(380.0)
+            detailBox:SetHeightOverride(250.0)
+            detailBox:SetWidthOverride(376.0)
             Utils.clipBounds(detailBox)
           end)
           setContent(detailBox, detailOverlay)
           local dbSlot = cardVBox:AddChildToVerticalBox(detailBox)
           if dbSlot and dbSlot:IsValid() then
-            pcall(function() dbSlot:SetHorizontalAlignment(0); dbSlot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 2 }) end)
+            pcall(function() dbSlot:SetHorizontalAlignment(0); dbSlot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 4 }) end)
           end
           W.questDetailBox = detailBox
         end
@@ -752,10 +756,11 @@ local function buildWorldMapUI(view)
         W.questDetailTxt = questDetailTxt
       end
 
-      -- Controller Legend Footer (fixed 40px height when active in controller mode)
-      local padHintTxt = Utils.createRichText(view, "RichTextStyle-12", 376.0, true, 376.0, 0)
+      -- Single-Line Controller Legend Footer (strictly clipped inside 376x30 above bottom ink border)
+      local padHintTxt = Utils.createRichText(view, "RichTextStyle-12", 372.0, true, 372.0, 0)
       if padHintTxt then
-        local padHintBox = makeFixedBox(view, 380.0, 40.0, padHintTxt)
+        local padHintBox = makeFixedBox(view, 376.0, 30.0, padHintTxt)
+        if padHintBox then pcall(function() Utils.clipBounds(padHintBox) end) end
         local targetHintNode = padHintBox or padHintTxt
         pcall(function()
           padHintTxt:SetVisibility(Utils.VIS_COLLAPSED)
@@ -763,7 +768,7 @@ local function buildWorldMapUI(view)
         end)
         local sp = cardVBox:AddChildToVerticalBox(targetHintNode)
         if sp and sp:IsValid() then
-          pcall(function() sp:SetHorizontalAlignment(0); sp:SetPadding({ Left = 2, Top = 6, Right = 2, Bottom = 0 }) end)
+          pcall(function() sp:SetHorizontalAlignment(0); sp:SetPadding({ Left = 2, Top = 4, Right = 2, Bottom = 0 }) end)
         end
         W.padHintBox = padHintBox
         W.padHintTxt = padHintTxt
@@ -958,8 +963,22 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
   Utils.setRichText(W.txtCityNext, "＞")
   pcall(function()
     local multi = totalCities > MAX_CITY_PILLS
+    if W.boxCityPrev then W.boxCityPrev:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
+    if W.boxCityNext then W.boxCityNext:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
     if W.btnCityPrev then W.btnCityPrev:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
     if W.btnCityNext then W.btnCityNext:SetVisibility(multi and Utils.VIS_VISIBLE or Utils.VIS_COLLAPSED) end
+  end)
+
+  local pageCityCnt = math.max(0, math.min(MAX_CITY_PILLS, totalCities - WorldMapUI.cityPageOffset))
+  local visibleRows = math.max(1, math.min(4, math.ceil(pageCityCnt / 3)))
+  pcall(function()
+    if W.cityGridWrap then W.cityGridWrap:SetHeightOverride(visibleRows * 38.0) end
+    for r = 1, 4 do
+      local rowBox = W.cityGridRows and W.cityGridRows[r]
+      if rowBox then
+        rowBox:SetVisibility((r <= visibleRows) and Utils.VIS_SELF_HIT_INVISIBLE or Utils.VIS_COLLAPSED)
+      end
+    end
   end)
 
   for i = 1, MAX_CITY_PILLS do
@@ -1093,12 +1112,12 @@ local function updateMapPinsAndPanel(evalSnap, questDB)
       if WorldMapUI.navZone == "quests" then
         local numEntries = selCS and math.min(#(selCS.entries or {}), MAX_CITY_QUEST_ROWS) or 0
         if numEntries <= 1 then
-          hintStr = "<Y>十字键</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+          hintStr = "<Y>十字键</>滑说明 <Y>A</>追踪 <Y>B</>回城 <Y>RS</>收起"
         else
-          hintStr = "<Y>上下</>选任务  <Y>左右</>滑说明  <Y>(A)</>追踪  <Y>(B)</>回选城  <Y>(RS)</>收起"
+          hintStr = "<Y>上下</>选 <Y>左右</>滑说明 <Y>A</>追踪 <Y>B</>返 <Y>RS</>收"
         end
       else
-        hintStr = "<Y>十字键</>选城  <Y>(A)</>进任务  <Y>(X)</>过滤  <Y>(RS)</>收起  <Y>(B)</>关图"
+        hintStr = "<Y>十字键</>选城 <Y>A</>进任务 <Y>X</>过滤 <Y>RS</>收起 <Y>B</>关"
       end
       Utils.setRichText(W.padHintTxt, hintStr)
       pcall(function()
@@ -1336,7 +1355,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
       if WorldMapUI.selectedQuestIdx == 1 then
         pcall(function() if W.cityScroll then W.cityScroll:SetScrollOffset(0) end end)
       elseif targetRow then
-        Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
+        Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 88)
       end
       pcall(function() if W.questDetailScroll then W.questDetailScroll:SetScrollOffset(0) end end)
       return
@@ -1358,7 +1377,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
-          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
+          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 88)
         end
       end
       return
@@ -1370,7 +1389,7 @@ local function pollMapGamepad(evalSnap, questDB, activeView)
         if selKey ~= "" then WorldMapUI.questIdxByCity[selKey] = WorldMapUI.selectedQuestIdx end
         local targetRow = W.questRows[WorldMapUI.selectedQuestIdx]
         if targetRow then
-          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 140)
+          Gamepad.scrollRowIntoView(W.cityScroll, targetRow.root, WorldMapUI.selectedQuestIdx, 42, 88)
         end
       end
       return

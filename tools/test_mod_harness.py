@@ -1086,11 +1086,13 @@ def run_harness():
     local citiesHint = WorldMapUI.widgets.padHintTxt:GetText():ToString()
     assert(not citiesHint:find("LB", 1, true) and not citiesHint:find("RB", 1, true),
       "WorldMap cities footer hint must NOT advertise removed LB/RB: " .. citiesHint)
-    assert((WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) >= 355, "trackedTxt WrapTextAt too narrow")
-    assert((WorldMapUI.widgets.trackedTxt.MinDesiredWidth or 0) >= 355, "trackedTxt MinDesiredWidth too narrow")
+    assert((WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) >= 350 and (WorldMapUI.widgets.trackedTxt.WrapTextAt or 0) <= 360,
+      "trackedTxt WrapTextAt out of bounds")
+    assert((WorldMapUI.widgets.trackedTxt.MinDesiredWidth or 0) >= 350, "trackedTxt MinDesiredWidth too narrow")
     assert(WorldMapUI.widgets.questDetailTxt ~= nil, "WorldMap questDetailTxt widget missing")
-    assert((WorldMapUI.widgets.questDetailTxt.WrapTextAt or 0) >= 350, "questDetailTxt WrapTextAt too narrow")
-    assert((WorldMapUI.widgets.questDetailTxt.MinDesiredWidth or 0) >= 350, "questDetailTxt MinDesiredWidth too narrow")
+    assert((WorldMapUI.widgets.questDetailTxt.WrapTextAt or 0) >= 330 and (WorldMapUI.widgets.questDetailTxt.WrapTextAt or 0) <= 345,
+      "questDetailTxt WrapTextAt must stay inside scrollbar width")
+    assert((WorldMapUI.widgets.questDetailTxt.MinDesiredWidth or 0) >= 330, "questDetailTxt MinDesiredWidth too narrow")
 
     -- Verify strict top-to-bottom section order inside cardVBox: 待办城市 -> 目标/追踪 -> 说明 -> 页脚提示
     local function containsWidget(root, target)
@@ -1215,7 +1217,7 @@ def run_harness():
       local r1 = WorldMapUI.widgets.questRows[1]
       local ev1 = testCity.entries[1]
       assert(r1 and r1.root:IsVisible(), "First quest row should be visible for " .. tostring(cityLabel))
-      assert((r1.txt.WrapTextAt or 0) >= 340 and (r1.txt.MinDesiredWidth or 0) >= 340, "Quest row RichText width too narrow")
+      assert((r1.txt.WrapTextAt or 0) >= 330 and (r1.txt.MinDesiredWidth or 0) >= 330, "Quest row RichText width too narrow")
       local r1Text = r1.txt:GetText():ToString()
       local ev1Title = Utils.cleanTitle(ev1.entry.title, cityLabel)
       if ev1Title == "" then ev1Title = Utils.stripCodes(ev1.entry.title) end
@@ -1450,8 +1452,12 @@ def run_harness():
         "questDetailTxt must display empty content when no entry is selected: " .. WorldMapUI.widgets.questDetailTxt:GetText():ToString())
       for _, pill in ipairs(WorldMapUI.widgets.cityPills) do
         assert(rawget(pill.root, "__state")._vis == Utils.VIS_HIDDEN,
-          "All empty pills must stay VIS_HIDDEN to preserve fixed 4x3 grid layout")
+          "All empty pills must stay VIS_HIDDEN to preserve fixed row height")
       end
+      assert(WorldMapUI.widgets.cityGridRows[1]:IsVisible() == true and not WorldMapUI.widgets.cityGridRows[2]:IsVisible(),
+        "Empty city grid must collapse unused rows 2..4 so no extra blank gap remains")
+      assert(not WorldMapUI.widgets.boxCityPrev:IsVisible() and not WorldMapUI.widgets.boxCityNext:IsVisible(),
+        "Pagination boxes must collapse when <= 12 cities")
       ConfigState.state.tracked_id = savedTrk
       ConfigState.state.selected_city_key = savedSelCity
       Evaluator.refresh(QuestDB, true)
